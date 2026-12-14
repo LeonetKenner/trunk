@@ -1024,10 +1024,15 @@ PluginReceiveResult ServerReplicator::OnReceive(Packet *packet) {
 
     case ID_SPAWN_NAME:
 		{
-			RakNet::BitStream inBitstream(packet->data, packet->length, false);
-			inBitstream.IgnoreBits(8); // Ignore the packet id
-			deserializeStringCompressed(initialSpawnName, inBitstream);
-			FASTLOGS(DFLog::NetworkJoin, "initialSpawnName: %s", initialSpawnName);
+   			try {
+    		    RakNet::BitStream inBitstream(packet->data, packet->length, false);
+        		inBitstream.IgnoreBits(8); // Ignore the packet id
+        		deserializeStringCompressed(initialSpawnName, inBitstream);
+       			FASTLOGS(DFLog::NetworkJoin, "initialSpawnName: %s", initialSpawnName);
+    		}
+    		catch (RBX::network_stream_exception&) {
+    		    FASTLOG(DFLog::NetworkJoin, "Couldn't deserialize initialSpawnName");
+    		}
 		}
 		return RR_STOP_PROCESSING_AND_DEALLOCATE;
 
