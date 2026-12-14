@@ -343,7 +343,7 @@ PropertyTreeWidget::PropertyTreeWidget(QWidget *pParent)
     setHeaderHidden(true);
 
 	header()->setStretchLastSection(true);
-    header()->setResizeMode(0,QHeaderView::ResizeToContents);
+    header()->setSectionResizeMode(0,QHeaderView::ResizeToContents);
 
 	m_expandIcon = getIndicatorIcon(palette(), style());
 

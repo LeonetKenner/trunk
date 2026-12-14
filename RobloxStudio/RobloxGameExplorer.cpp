@@ -24,6 +24,8 @@
 
 #include <QFileDialog>
 #include <QFileInfo>
+#include <QGridLayout>
+#include <QHeaderView>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMenu>
@@ -826,7 +828,7 @@ bool UniverseSettings::isLoadedAndParsed() const
 
 bool UniverseSettings::hasRootPlace()
 {
-	return properties.get<int>("RootPlace");
+	return static_cast<bool>(properties.get<int>("RootPlace"));
 }
 
 int UniverseSettings::rootPlaceId()
@@ -1530,7 +1532,7 @@ QString RobloxGameExplorer::getAnimationsDataJson()
 	std::vector<std::string> animationsData;
 	entitySettings[ENTITY_CATEGORY_NamedAssets]->transform<std::string>(
 		boost::bind(&getPropertiesAsJason, ASSET_TYPE_ID_Animation, _1), &animationsData);
-	animationsData.erase(std::remove_if(animationsData.begin(), animationsData.end(), boost::bind(&std::string::empty, _1)), animationsData.end());
+	animationsData.erase(std::remove_if(animationsData.begin(), animationsData.end(), [](const std::string& s) { return s.empty(); }), animationsData.end());
 
 	if (animationsData.size() < 1)
 		return QString();
@@ -1860,12 +1862,12 @@ void RobloxGameExplorer::publishGameThread(boost::function<int()> newUniverseFut
 		CEvent targetPlacesLoadedEvent(true);
 		EntityPropertiesForCategory::ref targetPlaces = EntityPropertiesForCategory::loadFromWeb(
 			kWebSettings[ENTITY_CATEGORY_Places], *targetUniverseId,
-			boost::bind(&CEvent::Set, &targetPlacesLoadedEvent));
+			[&targetPlacesLoadedEvent]() { targetPlacesLoadedEvent.Set(); });
 
 		CEvent devProductsLoadedEvent(true);
 		EntityPropertiesForCategory::ref targetDevProducts = EntityPropertiesForCategory::loadFromWeb(
 			kWebSettings[ENTITY_CATEGORY_DeveloperProducts], *targetUniverseId,
-			boost::bind(&CEvent::Set, &devProductsLoadedEvent));
+			[&devProductsLoadedEvent]() { devProductsLoadedEvent.Set(); });
 
 		CEvent namedAssetsLoadedEvent(true);
 		EntityPropertiesForCategory::ref targetNamedAssets;
@@ -1873,7 +1875,7 @@ void RobloxGameExplorer::publishGameThread(boost::function<int()> newUniverseFut
 		{
 			targetNamedAssets = EntityPropertiesForCategory::loadFromWeb(
 				kWebSettings[ENTITY_CATEGORY_NamedAssets], *targetUniverseId,
-				boost::bind(&CEvent::Set, &namedAssetsLoadedEvent));
+				[&namedAssetsLoadedEvent]() { namedAssetsLoadedEvent.Set(); });
 		}
 
 		devProductsLoadedEvent.Wait();
@@ -1889,7 +1891,7 @@ void RobloxGameExplorer::publishGameThread(boost::function<int()> newUniverseFut
 			// dev products modifications can change aliases
 			targetNamedAssets = EntityPropertiesForCategory::loadFromWeb(
 				kWebSettings[ENTITY_CATEGORY_NamedAssets], *targetUniverseId,
-				boost::bind(&CEvent::Set, &namedAssetsLoadedEvent));
+				[&namedAssetsLoadedEvent]() { namedAssetsLoadedEvent.Set(); });
 		}
 
 		namedAssetsLoadedEvent.Wait();

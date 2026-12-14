@@ -10,6 +10,7 @@
 #include <QTextStream>
 #include <QClipboard>
 #include <QFileInfo>
+#include <QMimeData>
 
 // 3rd Party Headers
 #include "boost/iostreams/copy.hpp"

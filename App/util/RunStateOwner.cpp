@@ -97,7 +97,7 @@ public:
 	
 	virtual Time::Interval sleepTime(const Stats& stats)
 	{
-		return computeStandardSleepTime(stats, DataModel::throttleAt30Fps ? Constants::uiStepsPerSec() : 1000.0);
+		return computeStandardSleepTime(stats, Constants::uiStepsPerSec());
 	}
 
 	virtual double averageStepsPerSecond() const 

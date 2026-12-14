@@ -2,7 +2,11 @@ include(Boost)
 
 message(STATUS "boost_ROOT=${boost_ROOT}")
 
-file(GLOB_RECURSE HEADERS "${boost_ROOT}/include/*.h")
+if(EXISTS "${boost_ROOT}/boost/version.hpp")
+  file(GLOB_RECURSE HEADERS "${boost_ROOT}/boost/*.hpp")
+else()
+  file(GLOB_RECURSE HEADERS "${boost_ROOT}/include/*.h")
+endif()
 
 list(APPEND SOURCES "${boost_ROOT}/libs/chrono/src/chrono.cpp")
 list(APPEND SOURCES "${boost_ROOT}/libs/chrono/src/process_cpu_clocks.cpp")
@@ -29,9 +33,23 @@ list(APPEND SOURCES "${boost_ROOT}/libs/filesystem/src/utf8_codecvt_facet.cpp")
 list(APPEND SOURCES "${boost_ROOT}/libs/filesystem/src/windows_file_codecvt.cpp")
 
 list(APPEND SOURCES "${boost_ROOT}/libs/thread/src/future.cpp")
-list(APPEND SOURCES "${boost_ROOT}/libs/thread/src/pthread/once.cpp")
-list(APPEND SOURCES "${boost_ROOT}/libs/thread/src/pthread/thread.cpp")
+if(WIN32)
+  list(APPEND SOURCES "${boost_ROOT}/libs/thread/src/win32/thread.cpp")
+  list(APPEND SOURCES "${boost_ROOT}/libs/thread/src/win32/tss_dll.cpp")
+  list(APPEND SOURCES "${boost_ROOT}/libs/thread/src/win32/tss_pe.cpp")
+else()
+  list(APPEND SOURCES "${boost_ROOT}/libs/thread/src/pthread/once.cpp")
+  list(APPEND SOURCES "${boost_ROOT}/libs/thread/src/pthread/thread.cpp")
+endif()
 
 list(APPEND SOURCES "${boost_ROOT}/libs/system/src/error_code.cpp")
+
+file(GLOB PROGRAM_OPTIONS_SOURCES "${boost_ROOT}/libs/program_options/src/*.cpp")
+list(APPEND SOURCES ${PROGRAM_OPTIONS_SOURCES})
+
+include_directories(
+  "${CMAKE_SOURCE_DIR}/thirdparty/zlib"
+  "${CMAKE_BINARY_DIR}/thirdparty/zlib"
+)
 
 add_library(boost OBJECT ${SOURCES} ${HEADERS})

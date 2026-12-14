@@ -9,6 +9,7 @@
 
 #include <QGridLayout>
 #include <QString>
+#include <QUrlQuery>
 #include <QPainter>
 #include <QTimer>
 #include <QWebElement>
@@ -117,7 +118,9 @@ void RobloxContextualHelp::setupWebView()
 void RobloxContextualHelp::linkClicked(const QUrl& url)
 {
 	QUrl studioModeUrl = url;
-	studioModeUrl.addQueryItem("studiomode", "true");
+	QUrlQuery query(studioModeUrl);
+	query.addQueryItem("studiomode", "true");
+	studioModeUrl.setQuery(query);
 	m_pWebView->load(studioModeUrl);
 }
 

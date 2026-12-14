@@ -1302,15 +1302,15 @@ HRGN OfficeFrameHelperWin::calcFrameRegion(QSize sz)
 
 HFONT OfficeFrameHelperWin::getCaptionFont(HANDLE hTheme)
 {
-    LOGFONT lf = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, { 0 } };
+    LOGFONTW lf = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, { 0 } };
 
     if (!hTheme)
        pGetThemeSysFont(hTheme, HLP_TMT_CAPTIONFONT, &lf);
     else
     {
-       NONCLIENTMETRICS ncm;
-       ncm.cbSize = sizeof(NONCLIENTMETRICS);
-       SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICS), &ncm, false);
+       NONCLIENTMETRICSW ncm;
+       ncm.cbSize = sizeof(NONCLIENTMETRICSW);
+       SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, sizeof(NONCLIENTMETRICSW), &ncm, false);
        lf = ncm.lfMessageFont;
     }
     return ::CreateFontIndirectW(&lf);

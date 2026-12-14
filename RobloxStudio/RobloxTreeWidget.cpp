@@ -16,6 +16,8 @@
 #include <QMetaObject>
 #include <QMovie>
 #include <QStyledItemDelegate>
+#include <QHeaderView>
+#include <QDrag>
 
 // Roblox Headers
 #include "v8datamodel/DataModel.h"
@@ -65,7 +67,7 @@ FASTFLAG(TeamCreateOptimizeRemoteSelection)
 
 LOGGROUP(Explorer)
 
-bool DepthCompare::operator() (const RobloxTreeWidgetItem* lhs, const RobloxTreeWidgetItem* rhs)
+bool DepthCompare::operator() (const RobloxTreeWidgetItem* lhs, const RobloxTreeWidgetItem* rhs) const
 {
 	if (lhs->getTreeWidgetDepth() == rhs->getTreeWidgetDepth())
 		return lhs < rhs;
@@ -965,7 +967,7 @@ RobloxTreeWidget::RobloxTreeWidget(boost::shared_ptr<RBX::DataModel> pDataModel)
 	setSelectionBehavior(QAbstractItemView::SelectItems);
 
     header()->setStretchLastSection(false);
-    header()->setResizeMode(0,QHeaderView::ResizeToContents);
+    header()->setSectionResizeMode(0,QHeaderView::ResizeToContents);
     
     // Set edit trigger only for SelectionClicked and EditKeyPressed 
 	setEditTriggers(QAbstractItemView::SelectedClicked | QAbstractItemView::EditKeyPressed);

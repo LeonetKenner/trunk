@@ -464,3 +464,5 @@ namespace RBX
 #define CANCEL_BALLANCED_LUA_STACK_CHECK2() ((void)0)
 #endif
 }
+
+#include "script/RobloxExtraSpace.h"

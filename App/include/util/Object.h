@@ -360,7 +360,7 @@ namespace RBX
 
 		static const RBX::Name& className() 
 		{ 
-			return RBX::Name::declare<sClassName>();
+			return sClassName ? RBX::Name::declare(sClassName) : RBX::Name::getNullName();
 		};
 		
 		static bool isNullClassName() { 

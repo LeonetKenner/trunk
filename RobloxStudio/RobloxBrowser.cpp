@@ -12,6 +12,10 @@
 #include <QDialog>
 #include <QFileInfo>
 #include <QWebFrame>
+#include <QMimeData>
+#ifndef M_PI
+#define M_PI 3.14159265358979323846
+#endif
 
 // Roblox Studio Headers
 #include "RobloxMainWindow.h"

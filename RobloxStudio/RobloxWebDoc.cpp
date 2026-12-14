@@ -240,7 +240,7 @@ QToolBar* RobloxWebDoc::setupAddressToolBar(QWidget *wrapperWidget)
 	pAction->setObjectName("actionNavigateHome");
 
     QList<QKeySequence> sequences;
-#ifdef Q_WS_WIN32
+#ifdef Q_OS_WIN
     sequences.append(QKeySequence("Alt+Home"));
 #else
     sequences.append(QKeySequence("Ctrl+Home"));
@@ -273,7 +273,7 @@ void RobloxWebDoc::navigateUrl(const QString& urlString)
 	if (!urlStringMod.contains("://"))
 		urlStringMod.prepend("http://");
 
-	QByteArray ba = urlStringMod.toAscii();
+	QByteArray ba = urlStringMod.toLatin1();
 	const char *c_str = ba.data();
 
 	if (RBX::Http::trustCheckBrowser(c_str))

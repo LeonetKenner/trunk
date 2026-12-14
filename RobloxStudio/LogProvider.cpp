@@ -48,8 +48,8 @@ void LogProvider::FastLogMessage(FLog::Channel id, const char* message) {
             
             boost::filesystem::path logFile = mainLogManager->logDir / temp;
 
-			mainLogManager->fastLogChannels[id] = new RBX::Log(logFile.c_str(), "Log Channel");
-#ifndef _DEBUG
+			mainLogManager->fastLogChannels[id] = new RBX::Log(logFile.string().c_str(), "Log Channel");
+#if !defined(_DEBUG) && defined(__APPLE__)
 			CrashReporter::addBreakpadLog(logFile.c_str());
 #endif
 		}
@@ -70,9 +70,9 @@ RBX::Log* LogProvider::provideLog()
 		std::string name = RBX::get_thread_name();
         boost::filesystem::path logFile = logDir / ("log_" + logGuid.substr(3,6) +".txt");
 		
-		result = new RBX::Log(logFile.c_str(), name.c_str());
+		result = new RBX::Log(logFile.string().c_str(), name.c_str());
 		log.reset(result);
-#ifndef _DEBUG
+#if !defined(_DEBUG) && defined(__APPLE__)
 		CrashReporter::addBreakpadLog(logFile.c_str());
 #endif
 	}

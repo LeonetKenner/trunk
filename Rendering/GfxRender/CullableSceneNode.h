@@ -18,6 +18,7 @@ namespace Graphics
 class RenderCamera;
 class RenderQueue;
 class VisualEngine;
+struct OccluderBox;
 
 class SpatialHashNode;
 
@@ -54,6 +55,7 @@ public:
     void setBlockCount(int blockCount) { this->blockCount = blockCount; }
 
     virtual void updateRenderQueue(RenderQueue& queue, const RenderCamera& camera, RenderQueue::Pass pass);
+    virtual void collectOccluders(std::vector<OccluderBox>& outOccluders, const Vector3& camPos) const {}
 
     float getSqDistanceToFocus() const { return sqDistanceToFocus; }
 

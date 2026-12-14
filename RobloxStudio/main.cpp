@@ -9,6 +9,7 @@
 // Qt Headers
 #include <QApplication>
 #include <QFile>
+#include <QMessageBox>
 
 // Roblox Headers
 #include "FastLog.h"
@@ -32,7 +33,7 @@
     #include "SharedLauncher.h"
 #endif
 
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
     #ifndef _DEBUG
         #define ENABLE_BREAKPAD_CRASH_REPORTER
     #endif
@@ -219,6 +220,7 @@ int main(int argc, char *argv[])
         
     RobloxApplication app(argc,argv);
     Q_INIT_RESOURCE(RobloxStudio);
+    Q_INIT_RESOURCE(QtnRibbonResources);
 	
 	// Platform independent settings
 	QApplication::setOrganizationName("ANORRL");

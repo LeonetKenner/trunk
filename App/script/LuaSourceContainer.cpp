@@ -112,14 +112,14 @@ void LuaSourceContainer::loadLinkedScriptsForInstances(shared_ptr<ContentProvide
 void LuaSourceContainer::blockingLoadLinkedScripts(ContentProvider* cp, Instance* root)
 {
 	CEvent event(true);
-	loadLinkedScripts(shared_from(cp), root, AsyncHttpQueue::AsyncInline, boost::bind(&CEvent::Set, &event));
+	loadLinkedScripts(shared_from(cp), root, AsyncHttpQueue::AsyncInline, [&event]() { event.Set(); });
 	event.Wait();
 }
 
 void LuaSourceContainer::blockingLoadLinkedScriptsForInstances(ContentProvider* cp, Instances& instances)
 {
 	CEvent event(true);
-	loadLinkedScriptsForInstances(shared_from(cp), boost::ref(instances), AsyncHttpQueue::AsyncInline, boost::bind(&CEvent::Set, &event));
+	loadLinkedScriptsForInstances(shared_from(cp), boost::ref(instances), AsyncHttpQueue::AsyncInline, [&event]() { event.Set(); });
 	event.Wait();
 }
 

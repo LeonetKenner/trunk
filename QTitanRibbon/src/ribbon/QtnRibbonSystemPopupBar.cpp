@@ -27,6 +27,7 @@
 #include <QApplication>
 #include <QPaintEvent>
 #include <QPainter>
+#include <QPainterPath>
 #include <QStyleOption>
 #include <QFileInfo>
 #include <QColor>

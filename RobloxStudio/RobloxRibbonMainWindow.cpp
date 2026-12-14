@@ -1,3 +1,4 @@
+#include <QStandardPaths>
 /**
  * RibbonMainWindow.cpp
  * Copyright (c) 2013 ROBLOX Corp. All rights reserved.
@@ -298,7 +299,7 @@ void RobloxRibbonMainWindow::updateInternalWidgetsState(QAction* pAction, bool e
 
 QString RobloxRibbonMainWindow::getDefaultSavePath()
 {
-    QString doc_path = QDesktopServices::storageLocation(QDesktopServices::DocumentsLocation);
+    QString doc_path = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
     QDir(doc_path).mkdir("ANORRL");
     return doc_path + "/ANORRL";
 }
@@ -489,7 +490,7 @@ void RobloxRibbonMainWindow::parseAndCreateRibbonBar(const QDomElement &docElem)
 			{
 				QFont font;
 				font.fromString(fontStr);
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 				// On Mac we need to have bigger fonts
 				font.setPointSize(font.pointSize() + 4);
 #endif
@@ -504,7 +505,7 @@ void RobloxRibbonMainWindow::parseAndCreateChildren(const QDomElement& tabPageEl
 {
 	for (QDomElement domElementIterator = tabPageElement.firstChildElement(); !domElementIterator.isNull(); domElementIterator = domElementIterator.nextSiblingElement()) 
 	{		
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
         if (domElementIterator.attribute(attribWinOnly) == "true")
             continue;
 #else
@@ -1771,7 +1772,7 @@ void RobloxRibbonMainWindow::initialize()
 
 	m_ribbonFont = QFont(loadedFontFamilies.at(0), 9);
 
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 	// On Mac we need to have bigger fonts
 	m_ribbonFont.setPointSize(m_ribbonFont.pointSize() + 4);
 
@@ -1818,7 +1819,7 @@ void RobloxRibbonMainWindow::updateFonts(const QFont& font)
 		{
 			if (ribbonWidgets[ii] && ribbonWidgets[ii]->metaObject())
 			{
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
                 // Mac requires setting of fonts to both i.e. Tab as well as other children
                 ribbonWidgets[ii]->setFont(ribbonWidgets[ii]->metaObject()->className() == QString("Qtitan::RibbonTab") ? smallerFont : font);
 #else
@@ -1844,7 +1845,7 @@ void RobloxRibbonMainWindow::updateFonts(const QFont& font)
 	{
 		QApplication::setFont(font);
 		// on mac we need explicit font update
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 		QApplication::setFont(font, "QListWidget");
 #endif
 

@@ -1,3 +1,4 @@
+#include <QStandardPaths>
 /**
  * RobloxSettings.cpp
  * Copyright (c) 2013 ROBLOX Corp. All Rights Reserved.
@@ -80,7 +81,7 @@ AppSettings::AppSettings()
 #ifdef _WIN32
 	m_tempLocation = QDir::homePath() + "/AppData/Local/Roblox";
 #else
-	m_tempLocation = QDesktopServices::storageLocation(QDesktopServices::DocumentsLocation) + "/Roblox";
+	m_tempLocation = QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/Roblox";
 #endif
 	if(!QFile::exists(m_tempLocation))
 		QDir().mkpath(m_tempLocation);
@@ -160,7 +161,7 @@ QString RobloxSettings::getTempLocation()
 QString RobloxSettings::getResourcesFolder()
 {
 	QString resourcesFolder = QApplication::applicationDirPath();
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 	resourcesFolder += "/../Resources";
 #endif
 	return resourcesFolder;

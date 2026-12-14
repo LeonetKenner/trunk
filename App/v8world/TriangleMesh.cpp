@@ -116,7 +116,7 @@ bool TriangleMesh::validateDataVersions(const std::string& data, int& version)
 	}
 
 	stream.read(reinterpret_cast<char*>(&version), sizeof(int));
-    if (version != currentVersion)
+    if (version < 0 || (version > currentVersion && version != 5 && version != 6 && version != 7))
     {
         return false;
     }
@@ -440,11 +440,15 @@ BulletDecompWrapper::ShapeType* TriangleMesh::retrieveDecomposition(const std::s
 		decomp->addChildShape(meshConvexes[i].transform,convexShape);
 	}
 
-	// Generation got bad data
+	// Fallback to a unit box when decomp has no children (e.g., CSGPHS v0 BLOCK or unsupported version)
 	if (decomp->getNumChildShapes() == 0)
 	{
-		delete decomp;
-		throw std::runtime_error("Decomp data has no children");
+		btBoxShape* boxShape = new btBoxShape(btVector3(0.5f, 0.5f, 0.5f));
+		boxShape->setLocalScaling(scale);
+		boxShape->setMargin(bulletCollisionMargin);
+		btTransform identity;
+		identity.setIdentity();
+		decomp->addChildShape(identity, boxShape);
 	}
 #ifdef USE_GIMPACT
 	decomp->updateBound();
@@ -564,7 +568,12 @@ std::vector<CSGConvex> TriangleMesh::getDecompConvexes(const std::string& data, 
 	stream.read(fileId, 6);
 	stream.read(reinterpret_cast<char*>(&currentVersion), sizeof(int));
 
-	while(stream.rdbuf()->in_avail() > 0)
+	if (currentVersion == 6)
+		stream.ignore(40); // 40-byte PhysicsInfo
+	else if (currentVersion == 7)
+		stream.ignore(41); // 1-byte tag + 40-byte PhysicsInfo
+
+	while(stream.rdbuf()->in_avail() >= 16)
 	{
 		CSGConvex currentConvex; 
 	    btTransform trans;

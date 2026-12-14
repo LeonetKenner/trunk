@@ -216,7 +216,7 @@ void ChildProcessHandler::startLocalServer()
 	connect(m_pLocalServer, SIGNAL(newConnection()), this, SLOT(onNewConnection()));
 
 	int processId = 0;
-#ifdef Q_WS_WIN32
+#ifdef Q_OS_WIN
 	processId = ::GetCurrentProcessId();
 #else
 	processId = getpid();

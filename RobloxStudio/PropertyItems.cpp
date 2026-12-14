@@ -19,6 +19,7 @@
 #include <QPainter>
 #include <QSettings>
 #include <QPixmapCache>
+#include <QHeaderView>
 
 // 3rd Party Headers
 #include "G3D/Vector3.h"

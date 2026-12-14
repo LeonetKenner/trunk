@@ -14,6 +14,7 @@
 #include <QSettings>
 #include <QStyledItemDelegate>
 #include <QPainter>
+#include <QHeaderView>
 
 #include "RobloxMainWindow.h"
 #include "UpdateUIManager.h"
@@ -148,7 +149,7 @@ BaseListWidget::BaseListWidget(QWidget* parent)
 	setSelectionMode(QAbstractItemView::SingleSelection);
 
 	header()->setVisible(false);
-	header()->setResizeMode(QHeaderView::ResizeToContents);
+	header()->setSectionResizeMode(QHeaderView::ResizeToContents);
 	header()->setStretchLastSection(true);
 
 	setItemDelegate(new ActionItemDelegate(this));

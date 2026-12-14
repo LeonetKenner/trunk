@@ -509,7 +509,8 @@ void SDLGameController::updateControllers()
 {
 	SDL_Event sdlEvent;
 
-	while( SDL_PollEvent( &sdlEvent ) ) 
+	SDL_PumpEvents();
+	while( SDL_PeepEvents( &sdlEvent, 1, SDL_GETEVENT, SDL_CONTROLLERAXISMOTION, SDL_CONTROLLERDEVICEREMAPPED ) > 0 ) 
 	{
 		switch( sdlEvent.type ) 
 		{

@@ -30,6 +30,8 @@
 LOGGROUP(Graphics)
 
 FASTFLAGVARIABLE(GlowEnabled, false)
+FASTFLAGVARIABLE(OcclusionCullingEnabled, true)
+FASTFLAGVARIABLE(SubpixelCullingEnabled, true)
 
 FASTFLAG(RenderVR)
 
@@ -666,11 +668,61 @@ void SceneManager::renderBegin(DeviceContext* context, const RenderCamera& camer
     renderNodes.clear();
 	spatialHashedScene->queryFrustumOrdered(renderNodes, camera, pointOfInterest, frm);
 
+    const Matrix4& proj = camera.getProjectionMatrix();
+    const bool isPerspective = std::fabs(proj[3][3]) < 1e-5f;
+    const float projYScale = proj[1][1];
+    const Vector3& camPos = camera.getPosition();
+    const Matrix4& viewProj = camera.getViewProjectionMatrix();
+
+    bool hasOcclusion = false;
+    if (FFlag::OcclusionCullingEnabled && isPerspective && viewWidth > 0 && viewHeight > 0 && !renderNodes.empty())
+    {
+        RBXPROFILER_SCOPE("Render", "OcclusionCull");
+
+        occluders.clear();
+        for (CullableSceneNode* node : renderNodes)
+        {
+            if (node->IsInSpatialHash() && !(node->getFlags() & CullableSceneNode::Flags_LightObject))
+                node->collectOccluders(occluders, camPos);
+        }
+
+        if (!occluders.empty())
+        {
+            size_t count = occluders.size();
+            if (count > OcclusionCuller::kMaxOccluders)
+            {
+                std::partial_sort(
+                    occluders.begin(),
+                    occluders.begin() + OcclusionCuller::kMaxOccluders,
+                    occluders.end(),
+                    [](const OccluderBox& a, const OccluderBox& b) { return a.score > b.score; });
+                count = OcclusionCuller::kMaxOccluders;
+            }
+
+            occlusionCuller.beginFrame();
+            for (size_t i = 0; i < count; ++i)
+                occlusionCuller.rasterizeBox(occluders[i], viewProj, camPos);
+            occlusionCuller.buildHierarchy();
+            hasOcclusion = true;
+        }
+    }
+
     {
         RBXPROFILER_SCOPE("Render", "updateRenderQueue");
 
         for (CullableSceneNode* node: renderNodes)
+        {
+            if (node->IsInSpatialHash() && !(node->getFlags() & CullableSceneNode::Flags_LightObject))
+            {
+                const Extents& bounds = node->getWorldBounds();
+                if (FFlag::SubpixelCullingEnabled && isPerspective && OcclusionCuller::isTooSmallPerspective(bounds, camPos, projYScale, viewHeight, 1.5f))
+                    continue;
+                if (hasOcclusion && occlusionCuller.isOccluded(bounds, viewProj, camPos))
+                    continue;
+            }
+
             node->updateRenderQueue(*renderQueue, camera, RenderQueue::Pass_Default);
+        }
     }
 
 	// Flush particle vertex buffer; it's being filled in particle emitter updateRenderQueue
@@ -1094,8 +1146,16 @@ void SceneManager::renderShadowMap(DeviceContext* context, ShadowMap* shadowMap)
 
         shadowRenderQueue->clear();
 
+        const float minShadowCasterSizeSq = (shadowMapTexelSize * 0.75f) * (shadowMapTexelSize * 0.75f);
         for (CullableSceneNode* node: renderNodes)
+        {
+            const Extents& bounds = node->getWorldBounds();
+            if (!shadowCamera.isVisible(bounds))
+                continue;
+            if (bounds.size().squaredLength() < minShadowCasterSizeSq)
+                continue;
             node->updateRenderQueue(*shadowRenderQueue, shadowCamera, RenderQueue::Pass_Shadows);
+        }
     }
 
     globalShaderData.setCamera(shadowCamera);

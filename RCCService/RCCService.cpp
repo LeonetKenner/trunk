@@ -577,11 +577,11 @@ void ReadAccessKey()
 		if (RBX::Http::accessKey.empty()) 
 		{
 			CRegKey key;
-			if (SUCCEEDED(key.Open(HKEY_LOCAL_MACHINE, "Software\\ROBLOX Corporation\\Roblox\\", KEY_READ))) 
+			if (key.Open(HKEY_LOCAL_MACHINE, "Software\\ROBLOX Corporation\\Roblox\\", KEY_READ) == ERROR_SUCCESS) 
 			{
 				CHAR keyData[MAX_PATH];
 				ULONG bufLen = MAX_PATH-1;
-				if (SUCCEEDED(key.QueryStringValue("AccessKey", keyData, &bufLen))) 
+				if (key.QueryStringValue("AccessKey", keyData, &bufLen) == ERROR_SUCCESS) 
 				{
 					keyData[bufLen] = 0;
 					RBX::Http::accessKey = std::string(keyData);

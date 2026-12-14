@@ -1630,7 +1630,14 @@ namespace RBX
 	
 		if (propertyDesc && propertyDesc->canXmlRead())
 		{
-			readPropertyValues(stream, *propertyDesc, objects, idMap);
+			try
+			{
+				readPropertyValues(stream, *propertyDesc, objects, idMap);
+			}
+			catch (const std::exception& e)
+			{
+				RBX::StandardOut::singleton()->printf(RBX::MESSAGE_WARNING, "Skipping property %s.%s: %s", typeDesc->name.c_str(), propertyName.c_str(), e.what());
+			}
 		}
 	}
 	

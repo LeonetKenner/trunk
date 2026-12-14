@@ -8,6 +8,7 @@
 
 // Qt Headers
 #include <QtWebKit>
+#include <QWebFrame>
 
 // Roblox Headers
 #include "util/Statistics.h"

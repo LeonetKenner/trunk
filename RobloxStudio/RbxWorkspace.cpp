@@ -82,7 +82,7 @@ FASTFLAGVARIABLE(StudioExposeSessionID, true)
 FASTINTVARIABLE(StudioPartSizeCameraDistRatio, 30)
 
 //enable this code for mac when we have the video recording capability available
-#ifdef Q_WS_WIN32
+#ifdef Q_OS_WIN
 static const std::string sVideoTitlePrefix("<media:title type=\"plain\">");
 static const std::string sVideoTitlePostfix("</media:title>");
 
@@ -646,7 +646,7 @@ bool RbxWorkspace::StartDrag(const QString& urlQStr)
 			QPixmap pixMap(1, 1);
 			pDrag->setPixmap(pixMap);
 			
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 			pDrag->exec();	
 #else
 			pDrag->exec(Qt::CopyAction);
@@ -693,7 +693,7 @@ void RbxWorkspace::PostImage(bool doPost, int postSetting, const QString &fileNa
 		ScreenshotVerb::DoPostImage(shared_from(m_pDataModel), fileName, seoStr);
 }
 
-#ifdef Q_WS_WIN32
+#ifdef Q_OS_WIN
 bool RbxWorkspace::OpenVideoFolder()
 {
 	QString userVideoFolder = QtUtilities::qstringFromStdString(RBX::FileSystem::getUserDirectory(true, RBX::DirVideo).native());

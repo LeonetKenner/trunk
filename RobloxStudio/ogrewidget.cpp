@@ -16,6 +16,7 @@
 #include <QDropEvent>
 #include <QUrl>
 #include <QTimer>
+#include <QMimeData>
 
 // Roblox Headers
 #include "FastLog.h"
@@ -187,7 +188,7 @@ bool QOgreWidget::eventFilter(QObject * watched, QEvent * evt)
 	}
 
 	// This is needed for Modal Dialog Show/Hide on Mac	
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 	if ( eventType == QEvent::ActivationChange || eventType == QEvent::FocusIn || eventType == QEvent::FocusOut )
 	{
 		if (rect().contains(mapFromGlobal(QCursor::pos())))
@@ -275,7 +276,7 @@ void QOgreWidget::enterEvent(QEvent *)
 	if(!m_pRobloxView)
 		return;
 
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 	if ( QApplication::activeWindow() != &UpdateUIManager::Instance().getMainWindow() )
 		return;
 #endif
@@ -289,7 +290,7 @@ void QOgreWidget::enterEvent(QEvent *)
 
 void QOgreWidget::leaveEvent(QEvent *)
 {
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 	if (m_bIgnoreLeaveEvent)
 	{
 		m_bIgnoreLeaveEvent = false;
@@ -306,7 +307,7 @@ void QOgreWidget::leaveEvent(QEvent *)
 	//disable mouse tracking
 	setMouseTracking(false);
 
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 	setCursor(Qt::ArrowCursor);
 #endif
 }
@@ -537,7 +538,7 @@ void QOgreWidget::dragEnterEvent(QDragEnterEvent *evt)
         }
 	}
 
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 	if (m_bMouseCommandInvoked)
 	{
 		QApplication::setOverrideCursor(Qt::ClosedHandCursor);
@@ -575,7 +576,7 @@ void QOgreWidget::dropEvent(QDropEvent *evt)
 	if (!m_pRobloxView || !pMimeData)
 		return QWidget::dropEvent(evt);
 
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 	QApplication::restoreOverrideCursor();
 #endif
 
@@ -597,7 +598,7 @@ void QOgreWidget::dragLeaveEvent(QDragLeaveEvent *evt)
 
 	m_pRobloxView->cancelDropOperation(m_bMouseCommandInvoked);
 
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 	QApplication::restoreOverrideCursor();
 	leaveEvent(NULL);
 #endif
@@ -605,10 +606,11 @@ void QOgreWidget::dragLeaveEvent(QDragLeaveEvent *evt)
 	evt->accept();
 }
 
-#ifdef Q_WS_WIN
-bool QOgreWidget::winEvent(MSG * msg, long * result)
+#ifdef Q_OS_WIN
+bool QOgreWidget::nativeEvent(const QByteArray & eventType, void * message, long * result)
 {
-	if ( (msg->message == WM_KEYUP) && //key up
+	MSG * msg = static_cast<MSG*>(message);
+	if ( msg && (msg->message == WM_KEYUP) && //key up
 		 (msg->wParam == VK_SNAPSHOT) && //print screen key
 		 (UpdateUIManager::Instance().getMainWindow().getBuildMode() == BM_BASIC) )//build mode is basic
 	{
@@ -617,7 +619,7 @@ bool QOgreWidget::winEvent(MSG * msg, long * result)
 		return true;
 	}
 
-	return QWidget::winEvent(msg, result);
+	return QWidget::nativeEvent(eventType, message, result);
 }
 #endif
 
@@ -642,7 +644,7 @@ bool QOgreWidget::isValidDrag(QDragEnterEvent *evt)
 		}
 		else 
 		{
-			QWidget *pSourceWidget = evt->source();
+			QWidget *pSourceWidget = qobject_cast<QWidget*>(evt->source());
 			if (pSourceWidget && (pSourceWidget->objectName() == "InsertObjectListWidget"))
 				result = true;
 		}

@@ -253,7 +253,7 @@ QMenu* InsertObjectWidget::createMenu(
     QMenu* insertObjectMenu = new QMenu("Insert Object");
     
     QList<QString> keys = instanceMap.keys();
-    qSort(keys);
+    std::sort(keys.begin(), keys.end());
     
     QList<QString>::const_iterator iter = keys.begin();
     for ( ; iter != keys.end() ; ++iter )

@@ -55,6 +55,7 @@ MODIFICATIONS:
 
 
 #include <assert.h>
+#include <stdexcept>
 #include <string>
 #include <comdef.h>
 #include <taskschd.h>

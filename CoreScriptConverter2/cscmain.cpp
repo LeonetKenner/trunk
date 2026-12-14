@@ -75,7 +75,9 @@ static int fatal(const char* fmt, ...)
     vfprintf(stderr, fmt, ap);
     va_end(ap);
     exit(1);
+#ifndef _MSC_VER
     return 1;
+#endif
 }
 
 template< class Map >

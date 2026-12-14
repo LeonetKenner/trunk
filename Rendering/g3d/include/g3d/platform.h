@@ -183,44 +183,38 @@
     //  http://msdn.microsoft.com/library/default.asp?url=/library/en-us/vccore98/HTML/_core_Compiler_Reference.asp
     //
 
-    // DLL runtime
-    #ifndef _DLL
-	    #define _DLL
+    // Only force DLL runtime pragmas when compiling with /MD or /MDd (_DLL defined by compiler)
+    #ifdef _DLL
+        // Multithreaded runtime
+        #ifndef _MT
+            #define _MT 1
+        #endif
+
+        // Ensure that we aren't forced into the static lib
+        #ifdef _STATIC_CPPLIB
+            #undef _STATIC_CPPLIB
+        #endif
+
+        #ifdef _DEBUG
+            #pragma comment (linker, "/NODEFAULTLIB:LIBCMTD.LIB")
+            #pragma comment (linker, "/NODEFAULTLIB:LIBCPMTD.LIB")
+            #pragma comment (linker, "/NODEFAULTLIB:LIBCPD.LIB")
+            #pragma comment (linker, "/DEFAULTLIB:MSVCPRTD.LIB")
+            #pragma comment(linker, "/NODEFAULTLIB:LIBCD.LIB")
+            #pragma comment(linker, "/DEFAULTLIB:MSVCRTD.LIB")
+        #else
+            #pragma comment(linker, "/NODEFAULTLIB:LIBC.LIB")
+            #pragma comment(linker, "/DEFAULTLIB:MSVCRT.LIB")
+            #pragma comment (linker, "/NODEFAULTLIB:LIBCMT.LIB")
+            #pragma comment (linker, "/NODEFAULTLIB:LIBCPMT.LIB")
+            #pragma comment(linker, "/NODEFAULTLIB:LIBCP.LIB")
+            #pragma comment (linker, "/DEFAULTLIB:MSVCPRT.LIB")
+        #endif
+
+        #ifdef _DEBUG
+            #pragma comment(linker, "/NODEFAULTLIB:MSVCRT.LIB")
+        #endif
     #endif
-
-    // Multithreaded runtime
-    #ifndef _MT
-	    #define _MT 1
-    #endif
-
-    // Ensure that we aren't forced into the static lib
-    #ifdef _STATIC_CPPLIB
-	    #undef _STATIC_CPPLIB
-    #endif
-
-    #ifdef _DEBUG
-        #pragma comment (linker, "/NODEFAULTLIB:LIBCMTD.LIB")
-        #pragma comment (linker, "/NODEFAULTLIB:LIBCPMTD.LIB")
-        #pragma comment (linker, "/NODEFAULTLIB:LIBCPD.LIB")
-        #pragma comment (linker, "/DEFAULTLIB:MSVCPRTD.LIB")
-        #pragma comment(linker, "/NODEFAULTLIB:LIBCD.LIB")
-        #pragma comment(linker, "/DEFAULTLIB:MSVCRTD.LIB")
-    #else
-        #pragma comment(linker, "/NODEFAULTLIB:LIBC.LIB")
-        #pragma comment(linker, "/DEFAULTLIB:MSVCRT.LIB")
-        #pragma comment (linker, "/NODEFAULTLIB:LIBCMT.LIB")
-        #pragma comment (linker, "/NODEFAULTLIB:LIBCPMT.LIB")
-        #pragma comment(linker, "/NODEFAULTLIB:LIBCP.LIB")
-        #pragma comment (linker, "/DEFAULTLIB:MSVCPRT.LIB")
-    #endif
-
-    // Now set up external linking
-
-#    ifdef _DEBUG
-        // zlib was linked against the release MSVCRT; force
-        // the debug version.
-#        pragma comment(linker, "/NODEFAULTLIB:MSVCRT.LIB")
-#	 endif
 
 
 #    ifndef WIN32_LEAN_AND_MEAN

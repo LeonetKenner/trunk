@@ -47,7 +47,7 @@
     #include "LogManager.h"
 #endif
 
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
     #include "BreakpadCrashReporter.h"
 #endif
 
@@ -726,6 +726,12 @@ void RobloxView::handleMouse(RBX::InputObject::UserInputType event,
         }
 		case RBX::InputObject::TYPE_MOUSEBUTTON1:
 		{
+			if (state == RBX::InputObject::INPUT_STATE_BEGIN)
+			{
+				m_previousCursorPos = G3D::Vector2(x, y);
+				m_previousCursorPosFraction = G3D::Vector2::zero();
+			}
+
 			if ((state == RBX::InputObject::INPUT_STATE_BEGIN) && ((modifiers == RBX::KMOD_LCTRL) || (modifiers == RBX::KMOD_LSHIFT)))
             {
 				if(RBX::UserInputService* userInputService = RBX::ServiceProvider::find<RBX::UserInputService>(m_pDataModel.get()))

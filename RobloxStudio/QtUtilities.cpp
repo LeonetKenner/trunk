@@ -148,7 +148,7 @@ namespace QtUtilities
 	QString getMacOSXVersion()
 	{
 		QString strMacVersion = "";
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 		QSysInfo::MacVersion macVersion = QSysInfo::MacintoshVersion;
 		switch (macVersion) 
 		{
@@ -185,7 +185,7 @@ namespace QtUtilities
 	int toInt(Q_PID pId)
 	{
 		int processId = 0;
-#ifdef Q_WS_WIN32
+#ifdef Q_OS_WIN
 			if (pId)
 				processId = pId->dwProcessId;
 #else
@@ -341,7 +341,7 @@ namespace QtUtilities
         pGridLayout->addWidget(m_pLabel, 0, 0, 1, 1);
 		pGridLayout->addWidget(m_pProgressBar, 1, 0, 1, 1);
 		
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 		UpdateUIManager::Instance().setMenubarEnabled(false);
 #endif
 
@@ -351,7 +351,7 @@ namespace QtUtilities
 	
 	ProgressDialog::~ProgressDialog()
 	{
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 		UpdateUIManager::Instance().setMenubarEnabled(true);
 #endif
 		if(m_lastFocusWidget)

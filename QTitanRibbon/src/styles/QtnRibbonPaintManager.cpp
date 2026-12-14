@@ -27,6 +27,7 @@
 #include <QApplication>
 #include <QBitmap>
 #include <QPainter>
+#include <QPainterPath>
 #include <QMdiArea>
 
 #if (QT_VERSION >= QT_VERSION_CHECK(5, 0, 0))

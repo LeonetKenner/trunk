@@ -71,6 +71,7 @@ namespace RBX
 		template<class Class, bool __eq>
 		void Bridge<Class, __eq>::registerClass (lua_State *L)
 		{
+			typedef Bridge<Class, __eq> Self;
 			// Register the object events
 			luaL_newmetatable(L, className);
 			Lua::protect_metatable(L, -1);
@@ -80,26 +81,26 @@ namespace RBX
 			lua_settable(L, -3);
 
 			lua_pushstring(L, "__index");
-			lua_pushcfunction(L, on_index);
+			lua_pushcfunction(L, static_cast<lua_CFunction>(&Self::on_index));
 			lua_settable(L, -3);
 
 			lua_pushstring(L, "__newindex");
-			lua_pushcfunction(L, on_newindex);
+			lua_pushcfunction(L, static_cast<lua_CFunction>(&Self::on_newindex));
 			lua_settable(L, -3);
 
 			lua_pushstring(L, "__gc");
-			lua_pushcfunction(L, on_gc);
+			lua_pushcfunction(L, static_cast<lua_CFunction>(&Self::on_gc));
 			lua_settable(L, -3);
 
 			if (__eq)
 			{
 				lua_pushstring(L, "__eq");
-				lua_pushcfunction(L, on_eq);
+				lua_pushcfunction(L, static_cast<lua_CFunction>(&Self::on_eq));
 				lua_settable(L, -3);
 			}
 
 			lua_pushstring(L, "__tostring");
-			lua_pushcfunction(L, on_tostring);
+			lua_pushcfunction(L, static_cast<lua_CFunction>(&Self::on_tostring));
 			lua_settable(L, -3);
 
 			lua_setreadonly(L, -1, true);

@@ -2,6 +2,7 @@
 
 #include "Script/CoreScript.h"
 #include "script/ScriptContext.h"
+#include "script/LuaVM.h"
 
 #include "V8DataModel/DataModel.h"
 #include "v8datamodel/ContentProvider.h"

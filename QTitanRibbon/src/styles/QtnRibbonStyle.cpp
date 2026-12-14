@@ -178,7 +178,7 @@ void RibbonStylePrivate::initialization()
 
 
 #ifdef Q_OS_WIN
-static QFont qtn_LOGFONTtoQFont(LOGFONT& lf, bool dpiaware)
+static QFont qtn_LOGFONTtoQFont(LOGFONTW& lf, bool dpiaware)
 {
     QString family = QString::fromWCharArray(lf.lfFaceName);
     QFont qf(family);
@@ -226,9 +226,9 @@ void RibbonStylePrivate::refreshMetrics(QWidget* widget)
     QTN_P(RibbonStyle);
 
 #ifdef Q_OS_WIN
-    NONCLIENTMETRICS ncm;
-    ncm.cbSize = FIELD_OFFSET(NONCLIENTMETRICS, lfMessageFont) + sizeof(LOGFONT);
-    ::SystemParametersInfo(SPI_GETNONCLIENTMETRICS, ncm.cbSize , &ncm, 0);
+    NONCLIENTMETRICSW ncm;
+    ncm.cbSize = FIELD_OFFSET(NONCLIENTMETRICSW, lfMessageFont) + sizeof(LOGFONTW);
+    ::SystemParametersInfoW(SPI_GETNONCLIENTMETRICS, ncm.cbSize , &ncm, 0);
     m_fontRegular = widget ? widget->font() : qtn_LOGFONTtoQFont(ncm.lfMenuFont, p.isDPIAware());
 
     QFontMetrics fm(m_fontRegular);

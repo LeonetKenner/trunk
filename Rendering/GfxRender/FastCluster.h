@@ -113,6 +113,7 @@ public:
     virtual unsigned int getPartCount();
     virtual void onSleepingChanged(bool sleeping, PartInstance* part);
     virtual void onClumpChanged(PartInstance* part);
+    virtual void collectOccluders(std::vector<OccluderBox>& outOccluders, const Vector3& camPos) const;
 	
 	void getAllParts(std::vector< shared_ptr<PartInstance> >& retParts) const;
     PartInstance* getPart() const { if (parts.empty()) return NULL; return parts[0].instance; }

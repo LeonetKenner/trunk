@@ -1,0 +1,38 @@
+include_directories(
+  .
+  ../App.BulletPhysics
+  ../App/include
+  ../App/script
+  ../App/Luau/VM/include
+  ../App/Luau/Compiler/include
+  ../Base/include
+  ../Network/include
+  ../Log/include
+  ../Rendering/GfxBase/include
+  ../Rendering/g3d/include
+  ../Rendering/RbxG3D/include
+  ../ClientShared
+)
+
+add_executable(CoreScriptConverter2
+  cscmain.cpp
+  ../App/script/LuaVMServer.cpp
+  ../ClientShared/DataModelEmptySerialize.cpp
+)
+
+if(WIN32)
+  target_link_libraries(CoreScriptConverter2
+    roblox
+    zlibstatic
+    libcurl_a
+    fmod_vc
+    winhttp
+  )
+else()
+  target_link_libraries(CoreScriptConverter2
+    roblox
+    ZLIB::ZLIB
+    pthread
+    dl
+  )
+endif()

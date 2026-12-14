@@ -7,6 +7,7 @@
 #include "v8datamodel/Lighting.h"
 
 #include "TextureRef.h"
+#include "OcclusionCuller.h"
 
 namespace RBX
 {
@@ -128,6 +129,8 @@ private:
     scoped_ptr<SpatialHashedScene> spatialHashedScene;
 
     std::vector<CullableSceneNode*> renderNodes;
+    OcclusionCuller occlusionCuller;
+    std::vector<OccluderBox> occluders;
     scoped_ptr<RenderQueue> renderQueue;
     scoped_ptr<RenderQueue> shadowRenderQueue;
 

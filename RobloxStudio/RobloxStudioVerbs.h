@@ -653,7 +653,7 @@ private:
 	void updateMenuActions();
 };
 
-#ifdef Q_WS_WIN32   // must be Q_WS_WIN32 so moc picks it up
+#ifdef Q_OS_WIN   // must be Q_OS_WIN so moc picks it up
 
 class RecordToggleVerb:public QObject, public RBX::Verb
 {

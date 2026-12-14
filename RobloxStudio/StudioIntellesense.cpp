@@ -195,7 +195,7 @@ namespace Studio {
 
 		while (stringSize--)
 		{
-			switch (str.at(stringSize).toAscii())
+			switch (str.at(stringSize).toLatin1())
 			{
 			case '"': case '\\': case '\n': case '\r':
 				str.insert(stringSize, "\\");

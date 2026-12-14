@@ -126,6 +126,15 @@ void UserInput::ProcessUserInputMessage(
 	case RBX::InputObject::TYPE_MOUSEBUTTON1:
 		{
             G3D::Vector2 pos((float)GET_X_LPARAM(lParam), (float)GET_Y_LPARAM(lParam));
+            if (RBX::UserInputService* uis = RBX::ServiceProvider::find<RBX::UserInputService>(dataModel.get()))
+            {
+                if (uis->getMouseWrapMode() != RBX::UserInputService::WRAP_CENTER &&
+                    uis->getMouseWrapMode() != RBX::UserInputService::WRAP_NONEANDCENTER)
+                {
+                    wrapMousePosition = pos - getWindowRect().center();
+                    cursorPosition = RBX::Vector3(pos, 0);
+                }
+            }
 			
             if(eventState == RBX::InputObject::INPUT_STATE_BEGIN) // button down
 			{
@@ -219,6 +228,20 @@ void UserInput::ProcessUserInputMessage(
 				sendEvent(touchInput);
 		}
 		
+		// In normal Studio cursor mode (not right/middle-click camera orbit and not LockCenter),
+		// keep wrapMousePosition 1:1 synced with the actual widget cursor position so hover,
+		// click selection, part dragging, and box selection never drift from the OS cursor.
+		if (!rightMouseDown && !middleMouseButtonDown &&
+			userInputService->getMouseWrapMode() != RBX::UserInputService::WRAP_CENTER &&
+			userInputService->getMouseWrapMode() != RBX::UserInputService::WRAP_NONEANDCENTER)
+		{
+			wrapMousePosition = pos - getWindowRect().center();
+			mouseDelta = G3D::Vector2((float)GET_X_LPARAM(lParam), (float)GET_Y_LPARAM(lParam));
+			autoMouseMove = false;
+			cursorMoved = true;
+			break;
+		}
+
 		//if application doesn't have focus then just send mouse move events, do not do any mouse wrapping
 		if (!wnd->hasApplicationFocus())
 		{

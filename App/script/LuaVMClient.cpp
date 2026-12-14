@@ -1,119 +1,99 @@
 #include "stdafx.h"
 #include "script/LuaVM.h"
-
-#include "util/Guid.h"
 #include "util/ProtectedString.h"
 
-#include "util/MD5Hasher.h"
-#include "v8datamodel/DataModel.h"
-#include "v8datamodel/HackDefines.h"
-
-#define LUAVM_DESERIALIZER
-#include "LuaSerializer.inl"
-
-struct CoreScriptBytecode 
-{ 
-    const char* name; 
-    const unsigned char* value; 
-    size_t dataSize; 
-};
-
-#include "LuaGenCS.inl"
-
-// Dummy implementation of Lua parser (referenced by Lua sources)
-Proto *luaY_parser(lua_State *L, ZIO *z, Mbuffer *buff, const char *name)
-{
-    lua_pushstring(L, "");
-    luaD_throw(L, LUA_ERRSYNTAX);
-
-    return NULL;
-}
+#include "Luau/Compiler.h"
+#include "lua.h"
+#include "lualib.h"
 
 namespace LuaVM
 {
     std::string compile(const std::string& source)
     {
-        return "";
+        return Luau::compile(source);
     }
 
     std::string compileLegacy(const std::string& source)
     {
-        return "";
+        return Luau::compile(source);
     }
 
     int load(lua_State* L, const RBX::ProtectedString& source, const char* chunkname, unsigned int modkey)
     {
-        try
+        (void)modkey;
+        if (!source.getSource().empty())
         {
-            return LuaDeserializer::deserialize(L, source.getBytecode(), chunkname, modkey);
+            std::string bytecode = Luau::compile(source.getSource());
+            return luau_load(L, chunkname, bytecode.data(), bytecode.size(), 0);
         }
-        catch (std::bad_alloc&)
-        {
-            return LuaDeserializer::deserializeFailure(L, chunkname);
-        }
+        const std::string& bytecode = source.getBytecode();
+        return luau_load(L, chunkname, bytecode.data(), bytecode.size(), 0);
     }
-    
+
     unsigned int getKey()
     {
-        // This is an initial value, it will be corrected by the server via SET_GLOBALS packet
         return LUAVM_KEY_DUMMY;
     }
 
     std::string compileCore(const std::string& source)
     {
-        return "";
+        return Luau::compile(source);
     }
 
     unsigned int getKeyCore()
     {
-        return LUAVM_INTERNAL_CORE_DECODE_KEY;
+        return LUAVM_KEY_DUMMY;
     }
 
     unsigned int getModKeyCore()
     {
-        // This is an initial value, it will be corrected by the server via SET_GLOBALS packet
         return LUAVM_MODKEY_DUMMY;
     }
 
     bool useSecureReplication()
     {
-        return true;
+        return false;
     }
 
     bool canCompileScripts()
     {
-        return false;
+        return true;
     }
 
-	std::string getBytecodeCore(const std::string& name)
+    std::string getBytecodeCore(const std::string& name)
     {
-        std::string rotName = RBX::rot13(name);
-        for (int i = 0; i < sizeof(gCoreScripts)/sizeof(gCoreScripts[0]); i++)
-            if (gCoreScripts[i].name == rotName)
-                return std::string(reinterpret_cast<const char*>(gCoreScripts[i].value), gCoreScripts[i].dataSize);
-
+        (void)name;
         return "";
     }
 
-	boost::unordered_map<std::string, std::string> getBytecodeCoreModules()
-	{
-		boost::unordered_map<std::string, std::string> coreModuleScripts;
-
-		for (int i = 0; i < sizeof(gCoreModuleScripts)/sizeof(gCoreModuleScripts[0]); i++)
-		{
-			coreModuleScripts[gCoreModuleScripts[i].name] = std::string(reinterpret_cast<const char*>(gCoreModuleScripts[i].value), gCoreModuleScripts[i].dataSize);
-		}
-
-		return coreModuleScripts;
-	}
+    boost::unordered_map<std::string, std::string> getBytecodeCoreModules()
+    {
+        return boost::unordered_map<std::string, std::string>();
+    }
 
     unsigned int rbxOldEncode(unsigned int i, int pc, unsigned int key)
     {
+        (void)pc; (void)key;
         return i;
-    } 
+    }
 
-    unsigned int rbxDaxEncode(unsigned int i, int pc, unsigned int key) 
+    unsigned int rbxDaxEncode(unsigned int i, int pc, unsigned int key)
     {
+        (void)pc; (void)key;
         return i;
     }
 }
+
+RBX_ALIGN(16) int LuaSecureDouble::luaXorMask[4] = {};
+
+void LuaSecureDouble::initDouble()
+{
+}
+
+#ifdef _WIN32
+namespace RBX { namespace Security {
+    extern volatile const uintptr_t rbxTextBase = 0x00400000;
+    extern volatile const size_t rbxTextSize = 0xFFFFFFFF;
+}
+}
+#endif

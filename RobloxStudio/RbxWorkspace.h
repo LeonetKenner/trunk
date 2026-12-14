@@ -133,7 +133,7 @@ public Q_SLOTS:
 	void SetPluginEnabled(int assetId, bool enabled);
 	void UninstallPlugin(int assetId);
 
-#ifdef Q_WS_WIN32 // must be Q_WS_WIN32 so moc picks it up
+#ifdef Q_OS_WIN // must be Q_OS_WIN so moc picks it up
 	bool OpenVideoFolder();
 	void UploadVideo(const QString &token, bool doPost, int postSetting, const QString &title);
 #endif

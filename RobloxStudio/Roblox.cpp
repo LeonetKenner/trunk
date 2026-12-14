@@ -63,11 +63,11 @@ FASTFLAGVARIABLE(StudioABTestEnabled, false)
 bool Roblox::sInitialized = false;
 rbx::signals::scoped_connection messageOutConnection;
 
-#ifdef Q_WS_WIN
+#ifdef Q_OS_WIN
 static boost::shared_ptr<CProcessPerfCounter> s_perfCounter;
 #endif
 
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 
 extern "C" {
 	void writeFastLogDumpHelper(const char* fileName, int numEntries)
@@ -80,7 +80,7 @@ extern "C" {
 //this function is being used in RBXGraphics.cpp also!
 std::string macBundlePath()
 {
-#ifdef Q_WS_MAC
+#ifdef Q_OS_MAC
 	char path[1024];
 	CFBundleRef mainBundle = CFBundleGetMainBundle();
 	assert(mainBundle);
@@ -135,7 +135,7 @@ void Roblox::stopTimer()
 
 void Roblox::onTimeOut()
 {
-#ifdef Q_WS_WIN
+#ifdef Q_OS_WIN
 	s_perfCounter->CollectData();
 #endif
 }
@@ -185,7 +185,7 @@ void Roblox::globalInit(const QString& urlArg, const QString& ticketArg, RBX::Ht
 
 	RBX::MouseCommand::enableAdvArrowTool(true);
 
-#ifdef Q_WS_WIN
+#ifdef Q_OS_WIN
 	s_perfCounter = CProcessPerfCounter::getInstance();
 #endif
 
@@ -254,7 +254,7 @@ void Roblox::globalInit(const QString& urlArg, const QString& ticketArg, RBX::Ht
 void Roblox::globalShutdown()
 {
 	RobloxSettings::saveAssets();
-#ifdef Q_WS_WIN
+#ifdef Q_OS_WIN
 	s_perfCounter.reset();
 #endif
 	Roblox::Instance().stopTimer();

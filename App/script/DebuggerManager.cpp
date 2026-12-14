@@ -2,14 +2,13 @@
 #include "script/DebuggerManager.h"
 
 #include "script/ScriptContext.h"
+#include "script/LuaVM.h"
 #include "script/Script.h"
 #include "script/ModuleScript.h"
 #include "script/LuaArguments.h"
 #include "util/ProtectedString.h"
 
 #include "lua/lua.hpp"
-#include "lstate.h"
-#include "ltable.h"
 
 #include "v8datamodel/DataModel.h"
 #include "boost/tokenizer.hpp"
@@ -43,7 +42,8 @@ namespace RBX
 
 			virtual bool hitTest(lua_State* L, lua_Debug *ar)
 			{
-				return ar->event == LUA_HOOKLINE;
+				(void)L; (void)ar;
+				return false;
 			}
 		};
 
@@ -57,18 +57,7 @@ namespace RBX
 			}
 			virtual bool hitTest(lua_State* L, lua_Debug *ar)
 			{
-				if (baseThread && (baseThread != L))
-					return false;
-
-				if (!hitPausedLine)
-				{
-					hitPausedLine = ar->event == LUA_HOOKLINE;
-					return false;
-				}
-
-				// The next line we hit is either a step-in or a step-over. Either is fine
-				if (ar->event == LUA_HOOKLINE)
-					return true;
+				(void)L; (void)ar;
 				return false;
 			}
 		};
@@ -85,24 +74,7 @@ namespace RBX
 
 			virtual bool hitTest(lua_State* L, lua_Debug *ar)
 			{
-				if (baseThread && (baseThread != L))
-					return false;
-
-				if (readyForLine)
-					return ar->event == LUA_HOOKLINE;
-
-				RBXASSERT(depth >= 0);
-
-				if (strcmp(ar->what, "C") != 0)
-				{
-					if (ar->event == LUA_HOOKRET)	// what about LUA_HOOKTAILRET?
-						depth--;
-					else if (ar->event == LUA_HOOKCALL)
-						depth++;
-				}
-
-				RBXASSERT(depth >= -1);
-				readyForLine = depth == -1;
+				(void)L; (void)ar; (void)depth; (void)readyForLine;
 				return false;
 			}
 		};
@@ -120,33 +92,7 @@ namespace RBX
 
 			virtual bool hitTest(lua_State* L, lua_Debug *ar)
 			{
-				if (baseThread && (baseThread != L))
-					return false;
-
-				if (!hitPausedLine)
-				{
-					hitPausedLine = ar->event == LUA_HOOKLINE;
-					return false;
-				}
-
-				if (depth == 0 && ar->event == LUA_HOOKLINE)
-					return true;
-
-				if (depth < 0)
-					// We stepped out, so all we are waiting for is the next line
-						return ar->event == LUA_HOOKLINE;
-
-				RBXASSERT(depth >= 0);
-
-				//if (strcmp(ar->what, "C") != 0)
-				{
-					if (ar->event == LUA_HOOKRET)	// what about LUA_HOOKTAILRET?
-						depth--;
-					else if (ar->event == LUA_HOOKCALL)
-						depth++;
-				}
-
-				RBXASSERT(depth >= -1);
+				(void)L; (void)ar; (void)depth; (void)hitPausedLine;
 				return false;
 			}
 		};
@@ -595,66 +541,12 @@ void DebuggerManager::stepOut()
 
 void DebuggerManager::hook( lua_State* L, lua_Debug *ar )
 {
-	if (ar->event == LUA_HOOKCOUNT)
-	{
-		ScriptContext::hook(L, ar);
-	}
-	else
-	{
-		gDebuggerManager->onHook(L, ar);
-	}
+	gDebuggerManager->onHook(L, ar);
 }
 
 void DebuggerManager::onHook(lua_State* L, lua_Debug *ar)
 {
-	ScriptDebugger* debugger = findDebugger(L);
-	if (!debugger)
-		return;
-
-	if (debugger->handleHook(L, ar) || debugger->isPausedThread(reinterpret_cast<uintptr_t>(L)))
-		return;
-
-	bool paused = false;
-	// first verify if we are running in breakmode
-	if (executionMode == ExecutionMode_Break)
-	{
-		if (ar->event == LUA_HOOKLINE)
-		{
-			debugger->debuggerBreak(L, ar);
-			paused = true;
-		}
-	}
-	// second is to check for a special breakpoint
-	else if (specialBreakpoint)
-	{
-		lua_getinfo(L, "Sf", ar);
-
-		if (specialBreakpoint->hitTest(L, ar))
-		{
-			debugger->debuggerBreak(L, ar);
-			executionMode = ExecutionMode_Break;
-			paused = true;
-		}
-	}
-
-	// last check for a user created breakpoint
-	if (!paused && (ar->event == LUA_HOOKLINE) && debugger->onLineHook(L, ar))
-	{
-		executionMode = ExecutionMode_Break;
-		paused = true;
-	}
-
-	if (paused)
-	{
-		// reset special breakpoint as we do not need it anymore
-		specialBreakpoint.reset();
-		// make sure we do not add an already paused thread in the list
-		if (std::find(pausedThreads.begin(), pausedThreads.end(), L) != pausedThreads.end())
-			return;
-		// if a threads gets paused during resume then it must be pushed on the top of the list else push it in back	
-		resuming ? resumingPausedThreads.push_back(L) : pausedThreads.push_back(L);
-		//RBX::StandardOut::singleton()->printf(RBX::MESSAGE_INFO, "paused debugger = %d", L);
-	}
+	(void)L; (void)ar;
 }
 
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -770,14 +662,14 @@ static int getIndexInfo(lua_State * L)
 
 	lua_Debug debugInfo;
 	memset(&debugInfo, 0, sizeof(lua_Debug));
-	if(lua_getstack(parentThread, frame, &debugInfo) == 1 && lua_getinfo(parentThread, "uf", &debugInfo))
+	if((lua_getinfo)(parentThread, frame, "uf", &debugInfo))
 	{
 		int funcIndex = lua_gettop(parentThread);
 
 		// Look in the upvalues
-		if(debugInfo.nups > 0)
+		if(debugInfo.nupvals > 0)
 		{
-			for(int index = 1; index <= debugInfo.nups; ++index)
+			for(int index = 1; index <= debugInfo.nupvals; ++index)
 			{
 				const char * name = lua_getupvalue(parentThread, funcIndex, index);
 				if(name != NULL && strcmp(name, key) == 0)
@@ -798,7 +690,7 @@ static int getIndexInfo(lua_State * L)
 		// Check in the locals
 		int index = 1;
 		const char * name;
-		while( (name = lua_getlocal(parentThread, &debugInfo, index++)) != NULL)
+		while( (name = lua_getlocal(parentThread, frame, index++)) != NULL)
 		{
 			if(strcmp(name, key) == 0)
 			{
@@ -983,7 +875,8 @@ Reflection::Variant ScriptDebugger::getKeyValue(std::string key, int stackFrame)
 template<class R>
 void ScriptDebugger::withPausedThreadHook( lua_State* L, lua_Debug *ar, boost::function<R(lua_State* L, lua_Debug *ar)> f, R& r, shared_ptr<std::string>& error)
 {
-	RBXASSERT(ar->event == LUA_HOOKLINE);
+	// break on line
+	currentLine = ar ? ar->currentline : 0;
 	RBXASSERT(currentLine == ar->currentline);
 
 	try
@@ -1055,21 +948,8 @@ void ScriptDebugger::debuggerBreak( lua_State* L, lua_Debug *ar )
 		return;
 	}
 
-	lua_getinfo(L, "S", ar);
-
-	switch (ar->event)
-	{
-	case LUA_HOOKLINE:
-		currentLine = ar->currentline;
-		break;
-	case LUA_HOOKCALL:
-		currentLine = ar->linedefined;
-		break;
-	case LUA_HOOKRET:
-	case LUA_HOOKTAILRET:
-		currentLine = ar->lastlinedefined;
-		break;
-	}
+	(lua_getinfo)(L, 0, "sl", ar);
+	currentLine = ar->currentline;
 
 	RBXASSERT(currentLine > 0);
 
@@ -1124,7 +1004,7 @@ shared_ptr<Reflection::ValueMap> ScriptDebugger::readLocals(int stackIndex, lua_
 	shared_ptr<Reflection::ValueMap> locals = rbx::make_shared<Reflection::ValueMap>();
 	RBXASSERT_BALLANCED_LUA_STACK(L);
 	int n = 1;
-	while (const char* name = lua_getlocal(L, &ar, n++))
+	while (const char* name = lua_getlocal(L, stackIndex, n++))
 	{
 		if (name[0] > 0)
 			if (strcmp(name, "(*temporary)") != 0)
@@ -1190,7 +1070,7 @@ shared_ptr<Reflection::ValueMap> ScriptDebugger::readUpvalues(int stackIndex, lu
 	shared_ptr<Reflection::ValueMap> arguments = rbx::make_shared<Reflection::ValueMap>();
 
 	RBXASSERT_BALLANCED_LUA_STACK(L);
-	int result = lua_getinfo(L, "fu", &ar);	
+	int result = (lua_getinfo)(L, stackIndex, "fu", &ar);	
 	RBXASSERT(result);
 	// stack contains current function
 
@@ -1212,32 +1092,22 @@ shared_ptr<Reflection::ValueMap> ScriptDebugger::readUpvalues(int stackIndex, lu
 	return arguments;
 }
 
-static const char *traverseGlobals(lua_State *L, const TValue *o) 
-{
-  Table *globalTable = hvalue(gt(L));
-  if (globalTable)
-  {
-	  int tableSize = sizenode(globalTable);
-	  while (tableSize--) 
-	  {
-		  Node *node = gnode(globalTable, tableSize);
-		  if (luaO_rawequalObj(o, gval(node)) && ttisstring(gkey(node)))
-			  return getstr(tsvalue(gkey(node)));
-	  }
-  }
-  return NULL;
-}
-
 static void populateFunctionName(lua_State *L, ScriptDebugger::FunctionInfo& funcInfo)
 {
-	StkId func = L->top - 1;
-	if (func && isLfunction(func))
+	int funcIdx = lua_gettop(L);
+	if (lua_isfunction(L, funcIdx))
 	{
-		const char* globalName = traverseGlobals(L, func);
-		if (globalName)
+		lua_pushnil(L);
+		while (lua_next(L, LUA_GLOBALSINDEX))
 		{
-			funcInfo.name = globalName;
-			funcInfo.namewhat = "global";
+			if (lua_rawequal(L, -1, funcIdx) && lua_isstring(L, -2))
+			{
+				funcInfo.name = lua_tostring(L, -2);
+				funcInfo.namewhat = "global";
+				lua_pop(L, 2);
+				break;
+			}
+			lua_pop(L, 1);
 		}
 	}
 }
@@ -1251,19 +1121,18 @@ std::vector<ScriptDebugger::FunctionInfo> ScriptDebugger::readStack(lua_State* L
 		lua_Debug ar;
 		if (lua_getstack(L, frame, &ar) == 0)
 			break;
-		int r = lua_getinfo(L, "nSlf", &ar);
-		RBXASSERT(r);
+		int r = (lua_getinfo)(L, frame, "nslf", &ar);
+		if (r == 0)
+			break;
 		FunctionInfo fi;
 		fi.frame = frame;
 		fi.currentline = ar.currentline;
-		fi.lastlinedefined = ar.lastlinedefined;
+		fi.lastlinedefined = ar.linedefined;
 		fi.linedefined = ar.linedefined;
 		if (ar.name)
 			fi.name = ar.name;
 		if (ar.what)
 			fi.what = ar.what;
-		if (ar.namewhat)
-			fi.namewhat = ar.namewhat;
 		if (ar.short_src)
 			fi.short_src = ar.short_src;
 		fi.script = shared_from(getScriptForLuaState(L));
@@ -1677,7 +1546,7 @@ static bool doSetLocal(std::string valueName, const Reflection::Variant& value, 
 	RBXASSERT_BALLANCED_LUA_STACK(L);
 	int n = 1;
 	bool foundIt = false;
-	while (const char* name = lua_getlocal(L, &ar, n))
+	while (const char* name = lua_getlocal(L, stackIndex, n))
 	{
 		lua_pop(L, 1); // pop value
 		if (valueName == name)
@@ -1685,7 +1554,7 @@ static bool doSetLocal(std::string valueName, const Reflection::Variant& value, 
 			RBXASSERT_BALLANCED_LUA_STACK(L);
 			int count = Lua::LuaArguments::push(value, L);
             RBXASSERT(count > 0);
-			const char* name2 = lua_setlocal(L, &ar, n);
+			const char* name2 = lua_setlocal(L, stackIndex, n);
 			RBXASSERT(strcmp(name, name2) == 0);
 			lua_pop(L, count-1);
 			foundIt = true;
@@ -1710,7 +1579,7 @@ static bool doSetUpvalue(std::string valueName, const Reflection::Variant& value
 		throw std::runtime_error("stackIndex out of range");
 
 	RBXASSERT_BALLANCED_LUA_STACK(L);
-	int result = lua_getinfo(L, "fu", &ar);	
+	int result = (lua_getinfo)(L, stackIndex, "fu", &ar);	
 	RBXASSERT(result);
 	// stack contains current function
 
@@ -1844,21 +1713,10 @@ RBX::Instance* ScriptDebugger::getScriptForLuaState(lua_State* L)
 
 bool ScriptDebugger::hasDifferentScriptInstances(lua_State* L)
 {
-	Closure* func  = curr_func(L);
-	// verify if function environment is different
-	if (prevFuncTable != func->c.env)
-	{
-		// save env table
-		prevFuncTable = func->c.env;
-
-		// get "script" value
-		lua_getfield(L, LUA_ENVIRONINDEX, "script");
-		prevRawScriptPtr = lua_touserdata(L, -1);
-		lua_pop(L, 1);
-
-		// alternate way of accessing "script" field (it uses internal lua calls)
-		//prevRawScriptPtr = rawuvalue(luaH_getstr(prevFuncTable, luaS_new(L, "script"))) + 1;
-	}
+	// get "script" value
+	lua_getfield(L, LUA_ENVIRONINDEX, "script");
+	prevRawScriptPtr = lua_touserdata(L, -1);
+	lua_pop(L, 1);
 
 	return (globalRawScriptPtr != prevRawScriptPtr);
 }
@@ -1983,24 +1841,7 @@ void ScriptDebugger::updateRootThread(ScriptDebugger* scriptDebugger, lua_State 
 
 void ScriptDebugger::setLuaHook(ScriptDebugger* scriptDebugger, int hookMask, lua_State *L)
 {
-	if (L && (L->hookmask != hookMask))
-	{
-		const RobloxExtraSpace* pExtraSpace = RobloxExtraSpace::get(L);
-		if (pExtraSpace)
-		{
-			shared_ptr<BaseScript> script = pExtraSpace->script.lock();
-			if (script && (scriptDebugger->script == script))
-			{
-				lua_sethook(L, DebuggerManager::hook, hookMask, ScriptContext::hookCount);
-			}
-			else
-			{
-				shared_ptr<RBX::ModuleScript> pModuleScript = RBX::Instance::fastSharedDynamicCast<RBX::ModuleScript>(scriptDebugger->script);
-				if (pModuleScript)
-					lua_sethook(L, DebuggerManager::hook, hookMask, ScriptContext::hookCount);
-			}
-		}
-	}
+	(void)scriptDebugger; (void)hookMask; (void)L;
 }
 
 void ScriptDebugger::updateHook()
@@ -2025,8 +1866,6 @@ void ScriptDebugger::updateHook()
 	if (pExtraSpace)
 	{
 		int hookMask = LUA_MASKLINE | LUA_MASKCALL | LUA_MASKRET | LUA_MASKCOUNT;
-		if (RBX::Scripting::DebuggerManager::singleton().getBreakOnErrorMode() == BreakOnErrorMode_AllExceptions)
-			hookMask = LUA_MASKLINE | LUA_MASKCALL | LUA_MASKRET | LUA_MASKCOUNT | LUA_MASKERROR;
 		pExtraSpace->forEachThread(boost::bind(&ScriptDebugger::setLuaHook, this, hookMask, _1));
 	}
 }

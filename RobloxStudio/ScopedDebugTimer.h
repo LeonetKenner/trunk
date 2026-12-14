@@ -49,7 +49,7 @@ class ScopedDebugTimer
          */
         ~ScopedDebugTimer()
         {
-#ifdef Q_WS_WIN32
+#ifdef Q_OS_WIN
             OutputDebugString(qPrintable(m_Message.arg(m_Time.elapsed())));
 #else
             printf("%s",qPrintable(m_Message.arg(m_Time.elapsed())));

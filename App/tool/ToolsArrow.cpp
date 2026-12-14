@@ -523,12 +523,47 @@ void BoxSelectCommand::getMouseInstances(std::set< shared_ptr<Instance> >& insta
 
 		if (!PartInstance::getLocked(instance))
 		{
-			// test intersection in Grid Units
-			Vector3 gridPos = iLocation->getLocation().translation;
-			Vector3 projection = camera->project(gridPos);
-		
-			if (selectBox.contains(projection.xy()))
-				instances.insert(shared_from(instance));
+			if (PartInstance* part = instance->fastDynamicCast<PartInstance>())
+			{
+				const CoordinateFrame& cf = part->getCoordinateFrame();
+				Vector3 halfSize = part->getPartSizeXml() * 0.5f;
+				float minX = 1e9f, maxX = -1e9f;
+				float minY = 1e9f, maxY = -1e9f;
+				bool anyInFront = false;
+
+				for (int cornerIdx = 0; cornerIdx < 8; ++cornerIdx)
+				{
+					Vector3 localCorner(
+						(cornerIdx & 1) ? halfSize.x : -halfSize.x,
+						(cornerIdx & 2) ? halfSize.y : -halfSize.y,
+						(cornerIdx & 4) ? halfSize.z : -halfSize.z);
+					Vector3 proj = camera->project(cf.pointToWorldSpace(localCorner));
+					if (std::isfinite(proj.z))
+					{
+						anyInFront = true;
+						minX = std::min(minX, proj.x);
+						maxX = std::max(maxX, proj.x);
+						minY = std::min(minY, proj.y);
+						maxY = std::max(maxY, proj.y);
+					}
+				}
+
+				if (anyInFront &&
+					!(maxX < selectBox.x0() || minX > selectBox.x1() ||
+					  maxY < selectBox.y0() || minY > selectBox.y1()))
+				{
+					instances.insert(shared_from(instance));
+				}
+			}
+			else
+			{
+				// test intersection in Grid Units
+				Vector3 gridPos = iLocation->getLocation().translation;
+				Vector3 projection = camera->project(gridPos);
+
+				if (std::isfinite(projection.z) && selectBox.contains(projection.xy()))
+					instances.insert(shared_from(instance));
+			}
 		}
 	}
 }

@@ -139,7 +139,13 @@ void ChatService::filterStringForPlayer(std::string stringToFilter, shared_ptr<I
 
 	if (!Network::Players::serverIsPresent(this))
 	{
-		errorFunction("ChatService:FilterString called on a client, only works from server.");
+		if (Network::Players::clientIsPresent(this))
+		{
+			errorFunction("ChatService:FilterString called on a client, only works from server.");
+			return;
+		}
+		// Play Solo / local place mode: no remote server or client; pass string through.
+		resumeFunction(stringToFilter);
 		return;
 	}
 

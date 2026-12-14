@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "Script/ScriptContext.h"
+#include "script/LuaVM.h"
 #include "Script/CoreScript.h"
 #include "Script/DebuggerManager.h"
 #include "Script/LuaArguments.h"
@@ -188,8 +189,14 @@ void Lua::protect_metatable(lua_State* thread, int index)
 {
 	RBXASSERT_BALLANCED_LUA_STACK(thread);
 
+	int absIdx = (index < 0) ? (lua_gettop(thread) + index + 1) : index;
+	bool wasRO = lua_getreadonly(thread, absIdx) != 0;
+	if (wasRO)
+		lua_setreadonly(thread, absIdx, 0);
 	lua_pushstring(thread, "The metatable is locked");
-	lua_setfield(thread, index-1, "__metatable");
+	lua_setfield(thread, absIdx, "__metatable");
+	if (wasRO)
+		lua_setreadonly(thread, absIdx, 1);
 }
 
 static void loadLibraryProtected(lua_State* L, lua_CFunction func)
@@ -198,11 +205,8 @@ static void loadLibraryProtected(lua_State* L, lua_CFunction func)
     
     int count = func(L);
     
-    // Since we only protect one table, we expect one result
-    // Unfortunately, luaopen_base also leaves _G on the stack (why???)
-    RBXASSERT(count == (func == luaopen_base) ? 2 : 1);
-    
-    lua_setreadonly(L, -1, true);
+    if (count > 0 && func != luaopen_base)
+        lua_setreadonly(L, -1, true);
     
     lua_pop(L, count);
 }
@@ -222,11 +226,11 @@ struct LuaProfiler
             
             Closure& cl = func->value.gc->cl;
             
-            if (cl.c.isC)
+            if (cl.isC)
                 return "=[C](-1)";
 
             const char* file = getstr(cl.l.p->source);
-            int line = getline(cl.l.p, 0);
+            int line = cl.l.p->linedefined;
             bool string = (strchr(file, '\n') != 0);
 
             return RBX::format("%s(%d)", string ? "<string>" : file, line);
@@ -293,9 +297,9 @@ struct LuaProfiler
 
     void hookCall(lua_State* L, lua_Debug* ar)
     {
-        lua_getinfo(L, "nS", ar);
+        (lua_getinfo)(L, 0, "ns", ar);
 
-        const char* func = stringCache.getCall(ar->name, ar->namewhat, ar->source, ar->linedefined);
+        const char* func = stringCache.getCall(ar->name, "", ar->source, ar->linedefined);
 
         FLog::FastLogS(FLog::LuaProfiler, func, NULL);
     }
@@ -323,13 +327,9 @@ struct LuaProfiler
             lua_Debug entry;
             int depth = 0;
          
-            while (lua_getstack(L, depth, &entry))
+            while ((lua_getinfo)(L, depth, "sln", &entry))
             {
-                int status = lua_getinfo(L, "Sln", &entry);
-                assert(status);
-                RBX_UNUSED(status);
-
-                stack.push_back(stringCache.getCall(entry.name, entry.namewhat, entry.source, entry.currentline));
+                stack.push_back(stringCache.getCall(entry.name, "", entry.source, entry.currentline));
                 depth++;
             }
 
@@ -458,8 +458,9 @@ namespace RBX
 	};
 }
 
-static int panic(lua_State *L) 
+static void panic(lua_State *L, int errcode)
 {
+	(void)errcode;
 	FASTLOG1(FLog::Error, "Lua panic: state %p", L);
 
 	StandardOut::singleton()->printf(MESSAGE_ERROR, "Unprotected error in call to Lua API (%s)\n", lua_tostring(L, -1));
@@ -476,39 +477,14 @@ static int panic(lua_State *L)
 	}
 
 	RBXCRASH();
-	return 0;
 }
 
 const int ScriptContext::hookCount = 1000;
 
 void ScriptContext::hook(lua_State *L, lua_Debug *ar)
 {
-    switch (ar->event)
-    {
-    case LUA_HOOKCALL:
-        if (LuaProfiler::instance) LuaProfiler::instance->hookCall(L, ar);
-        break;
-
-    case LUA_HOOKRET:
-	case LUA_HOOKTAILRET:
-        if (LuaProfiler::instance) LuaProfiler::instance->hookRet(L, ar);
-        break;
-
-    case LUA_HOOKCOUNT:
-        {
-            ScriptContext& context(getContext(L));
-            
-            FASTLOG1(FLog::ScriptContext, "ScriptContext::hook, timeout count %d", static_cast<int>(context.timedoutCount));
-
-            if (context.timedoutCount>0)
-            {
-                context.onHook(L, ar);
-            }
-        } break;
-
-    default:
-        RBXASSERT(false);
-    }
+    (void)L;
+    (void)ar;
 }
 
 void ScriptContext::onHook(lua_State *L, lua_Debug *ar)
@@ -587,6 +563,7 @@ static int luaopen_math_rbx(lua_State* L)
 {
 	luaopen_math(L);
 
+	lua_setreadonly(L, -1, 0);
 	lua_pushcfunction(L, LuaMathExtension::noise);
 	lua_setfield(L, -2, "noise");
 
@@ -624,7 +601,11 @@ bool ScriptContext::openState(size_t idx)
 
 	contextCount++;
 
-	lua_atpanic(globalState, &panic);
+	RobloxExtraSpace::constructRoot(globalState);
+	lua_Callbacks* cb = lua_callbacks(globalState);
+	cb->panic = &panic;
+	cb->userthread = &RobloxExtraSpace::userthreadCallback;
+	cb->preresume = &RobloxExtraSpace::preresumeCallback;
 
 	lua_gc(globalState, LUA_GCSETSTEPMUL, RBX::LuaSettings::singleton().gcStepMul);
 	lua_gc(globalState, LUA_GCSETPAUSE, RBX::LuaSettings::singleton().gcPause);
@@ -636,6 +617,7 @@ bool ScriptContext::openState(size_t idx)
 		// TODO: Security: We have a custom version of Lua that hides the I/O and OS functions of the base library.
 
         loadLibraryProtected(globalState, luaopen_base);
+        loadLibraryProtected(globalState, luaopen_coroutine);
         loadLibraryProtected(globalState, luaopen_string);
         
 		{
@@ -652,6 +634,9 @@ bool ScriptContext::openState(size_t idx)
         loadLibraryProtected(globalState, luaopen_math_rbx);
         loadLibraryProtected(globalState, luaopen_table);
 		loadLibraryProtected(globalState, luaopen_debug_rbx);
+		loadLibraryProtected(globalState, luaopen_bit32);
+		loadLibraryProtected(globalState, luaopen_utf8);
+		loadLibraryProtected(globalState, luaopen_buffer);
 
 		// TODO: Where do these go?
 		//load(thread, LUA_LOADLIBNAME, luaopen_package);
@@ -928,8 +913,7 @@ bool ScriptContext::openState(size_t idx)
 
 void ScriptContext::setKeys(unsigned int scriptKey, unsigned int coreScriptModKey)
 {
-    globalStates[Security::VM_Default].state->l_G->ckey = scriptKey;
-
+    (void)scriptKey;
     this->coreScriptModKey = coreScriptModKey;
 }
 
@@ -1027,6 +1011,7 @@ void ScriptContext::closeState(lua_State* globalState)
 	}
 
 	dumpThreadRefCounts();
+	RobloxExtraSpace::destroyRoot(globalState);
 	lua_close(globalState);
 	dumpThreadRefCounts();
 	contextCount--;
@@ -1306,7 +1291,7 @@ lua_State* ScriptContext::getGlobalState(lua_State* thread)
     ScriptContext& context = getContext(thread);
 
     for (GlobalStates::const_iterator iter = context.globalStates.begin(); iter != context.globalStates.end(); ++iter)
-        if (iter->state && iter->state->l_G == thread->l_G)
+        if (iter->state && lua_mainthread(iter->state) == lua_mainthread(thread))
             return iter->state;
 
     return NULL;
@@ -2745,18 +2730,6 @@ void ScriptContext::onServiceProvider(ServiceProvider* oldProvider, ServiceProvi
 			openState(i);
 		}
 
-        if (LuaVM::canCompileScripts())
-        {
-            for (GlobalStates::iterator itr = globalStates.begin(); itr != globalStates.end(); ++itr)
-            {
-                itr->state->l_G->ckey = LUAVM_KEY_DUMMY;
-            }
-        }
-        else
-        {
-            globalStates[Security::VM_RobloxScriptPlus].state->l_G->ckey = LuaVM::getKeyCore();
-        }
-
         VMProtectBeginVirtualization("");
         securityAnchor.update(&(this->securityAnchor));
         VMProtectEnd();
@@ -2895,30 +2868,20 @@ std::string ScriptContext::extractCallStack(lua_State* thread, shared_ptr<BaseSc
 
 	std::stringstream str;
 	lua_Debug ar;
-	if (lua_getstack(thread, 0, &ar)) 
+	int level = 0;
+	const int maxLevel = 12;
+	while (level < maxLevel && (lua_getinfo)(thread, level, "nslu", &ar))
 	{
-		int level = 0;
-		const int maxLevel = 12;
-		while (level<maxLevel)
+		if (level == 0)
+			line = ar.currentline;
+		if (ar.currentline >= 0)
 		{
-			if (lua_getinfo(thread, "nSlu", &ar))
-			{
-				if (level == 0)
-					line = ar.currentline;
-				if (ar.currentline>=0)
-				{
-					char source[LUA_IDSIZE];
-					luaO_chunkid(source, ar.source, LUA_IDSIZE);
-					if (ar.name)
-						str << source << ", line " << ar.currentline << " - " << ar.namewhat << " " << ar.name << std::endl;
-					else
-						str << source << ", line " << ar.currentline << std::endl;
-				}
-			}
-
-			if (!lua_getstack(thread, ++level, &ar))
-				break;
+			if (ar.name)
+				str << ar.short_src << ", line " << ar.currentline << " - " << ar.name << std::endl;
+			else
+				str << ar.short_src << ", line " << ar.currentline << std::endl;
 		}
+		level++;
 	}
 	return str.str();
 }
@@ -2931,19 +2894,16 @@ void ScriptContext::printCallStack(lua_State* thread, std::string * output, bool
 	std::stringstream stream;
 
 	lua_Debug ar;
-	if (lua_getstack(thread, 0, &ar)) 
 	{
 		bool moreStack = false;
 		int level = 0;
 		const int maxLevel = 12;
-		while (level<maxLevel && lua_getstack(thread, level++, &ar)){
-			if (lua_getinfo(thread, "nSlu", &ar))
+		while (level < maxLevel && (lua_getinfo)(thread, level++, "nslu", &ar))
+		{
 			{
 				if (ar.currentline>=0)
 				{
 					moreStack = true;
-					char source[LUA_IDSIZE];
-					luaO_chunkid(source, ar.source, LUA_IDSIZE);
 					std::string messageLine;
 					if (level==1)
 					{
@@ -2954,9 +2914,9 @@ void ScriptContext::printCallStack(lua_State* thread, std::string * output, bool
 							stream << "Stack Begin";
 					}
 					if (ar.name)
-						messageLine = RBX::format("Script '%s', Line %d - %s %s", source, ar.currentline, ar.namewhat, ar.name);
+						messageLine = RBX::format("Script '%s', Line %d - %s", ar.short_src, ar.currentline, ar.name);
 					else
-						messageLine = RBX::format("Script '%s', Line %d", source, ar.currentline);
+						messageLine = RBX::format("Script '%s', Line %d", ar.short_src, ar.currentline);
 
 					if (!dontPrint)
 						RBX::StandardOut::singleton()->printf(MESSAGE_INFO, "%s", messageLine.c_str());
@@ -3081,12 +3041,6 @@ ScriptContext::Result ScriptContext::resume(ThreadRef thread, int narg)
 
 		if(scriptStats && script){
 			scriptStats->scriptResumeStarted(script->requestHash());
-		}
-		
-		if (!lua_gethook(thread) && script)
-		{
-			StandardOut::singleton()->printf(MESSAGE_ERROR, "No lua hook set for %s", script->getName().c_str());
-			FASTLOGS(FLog::Error, "No lua hook set for %s", script->getName().c_str());
 		}
 
 		FASTLOG1(FLog::ScriptContext, "Resuming script: %p", script.get());

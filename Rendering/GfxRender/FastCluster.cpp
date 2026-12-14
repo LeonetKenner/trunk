@@ -25,6 +25,7 @@
 #include "SuperCluster.h"
 
 #include "VisualEngine.h"
+#include "OcclusionCuller.h"
 
 #include "rbx/Profiler.h"
 
@@ -1220,6 +1221,50 @@ void FastCluster::getAllParts(std::vector< shared_ptr<PartInstance> >& retParts)
     for( int j=0,e=parts.size(); j<e; ++j )
     {
         retParts[j] = shared_from( parts[j].instance );
+    }
+}
+
+void FastCluster::collectOccluders(std::vector<OccluderBox>& outOccluders, const Vector3& camPos) const
+{
+    if (humanoid != NULL || parts.empty())
+        return;
+
+    const float maxDistSq = 300.0f * 300.0f;
+
+    for (size_t i = 0; i < parts.size(); ++i)
+    {
+        PartInstance* part = parts[i].instance;
+        if (!part)
+            continue;
+
+        if (part->getTransparencyUi() > 0.001f)
+            continue;
+
+        if ((part->getCookie() & (PartCookie::HAS_SPECIALSHAPE | PartCookie::HAS_FILEMESH | PartCookie::HAS_HEADMESH | PartCookie::IS_HUMANOID_PART)) != 0)
+            continue;
+
+        if (part->getPartType() != BLOCK_PART)
+            continue;
+
+        const Vector3& size = part->getPartSizeXml();
+        float minAxis = std::min(size.x, std::min(size.y, size.z));
+        float maxAxis = std::max(size.x, std::max(size.y, size.z));
+        if (minAxis < 2.0f || maxAxis < 6.0f)
+            continue;
+
+        const CoordinateFrame& cf = part->getCoordinateFrame();
+        float distSq = (cf.translation - camPos).squaredLength();
+        if (distSq > maxDistSq)
+            continue;
+
+        float surfaceArea = 2.0f * (size.x * size.y + size.y * size.z + size.x * size.z);
+        float score = surfaceArea / std::max(4.0f, distSq);
+
+        OccluderBox box;
+        box.cframe = cf;
+        box.halfSize = size * 0.485f;
+        box.score = score;
+        outOccluders.push_back(box);
     }
 }
 

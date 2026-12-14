@@ -28,6 +28,7 @@
 #include <QSettings>
 #include <QVariant>
 #include <QPainter>
+#include <QPainterPath>
 #include <QBrush>
 #include <QStyleOption>
 #include <QPixmapCache>

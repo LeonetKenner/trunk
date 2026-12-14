@@ -147,4 +147,10 @@ list(APPEND SOURCES TopNErrorsPhysicsSender.cpp)
 list(APPEND SOURCES Util.cpp)
 list(APPEND SOURCES WebChatFilter.cpp)
 
+list(APPEND SOURCES NetPmc.cpp)
+list(APPEND SOURCES raknet/Source/SQLite3Plugin/SQLite3ClientPlugin.cpp)
+list(APPEND SOURCES raknet/Source/SQLite3Plugin/SQLite3PluginCommon.cpp)
+list(APPEND SOURCES raknet/Source/SQLite3Plugin/SQLiteClientLoggerPlugin.cpp)
+list(APPEND SOURCES raknet/Source/SQLite3Plugin/SQLiteLoggerCommon.cpp)
+
 add_library(Network OBJECT ${SOURCES} ${HEADERS})

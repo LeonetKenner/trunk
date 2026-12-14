@@ -4,13 +4,9 @@
 #include "Lua/lua.hpp"
 #include "util/ProtectedString.h"
 
-#include "lstate.h"
-#include "lopcodes.h"
-#include "lvm.h"
-#include "ldebug.h"
-
 #include "script/ScriptContext.h"
 #include "script/Script.h"
+#include "V8DataModel/DataModel.h"
 #include "script/LuaInstanceBridge.h"
 #include "script/LuaArguments.h"
 
@@ -3977,7 +3973,7 @@ namespace RBX
         }
     }
 
-    ScriptAnalyzer::Result ScriptAnalyzer::analyze(DataModel* dm, shared_ptr<Instance> script, const std::string& code)
+    ScriptAnalyzer::Result ScriptAnalyzer::analyze(DataModel* dm, boost::shared_ptr<Instance> script, const std::string& code)
     {
         using namespace ScriptParser;
         

@@ -1388,11 +1388,11 @@ std::string CWebService::GetSettingsKey()
 	if (settingsKey.length() == 0)
 	{
 		CRegKey key;
-		if (SUCCEEDED(key.Open(HKEY_LOCAL_MACHINE, "Software\\ROBLOX Corporation\\Roblox\\", KEY_READ))) 
+		if (key.Open(HKEY_LOCAL_MACHINE, "Software\\ROBLOX Corporation\\Roblox\\", KEY_READ) == ERROR_SUCCESS) 
 		{
 			CHAR keyData[MAX_PATH];
 			ULONG bufLen = MAX_PATH-1;
-			if (SUCCEEDED(key.QueryStringValue("SettingsKey", keyData, &bufLen))) 
+			if (key.QueryStringValue("SettingsKey", keyData, &bufLen) == ERROR_SUCCESS) 
 			{
 				keyData[bufLen] = 0;
 				settingsKey = std::string(keyData);

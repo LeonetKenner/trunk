@@ -82,6 +82,11 @@ boost::filesystem::path getUserDirectory(bool create, FileSystemDir dir, const c
 		return "";
 }
 
+boost::filesystem::path getLogsDirectory()
+{
+	return getUserDirectory(true, DirAppData, "logs");
+}
+
 } // namespace Filesystem
 } // namespace RBX
 #endif // #ifdef _WIN32

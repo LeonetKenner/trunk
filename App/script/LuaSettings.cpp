@@ -1,7 +1,7 @@
 #include "stdafx.h"
 
 #include "Script/LuaSettings.h"
-#include "LuaConf.h"
+#include "lauxlib.h"
 
 const char *const RBX::sLuaSettings = "LuaSettings";
 

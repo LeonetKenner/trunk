@@ -145,10 +145,11 @@ public:
 				lua_pushfunction(functionThread, function);
 
 				lua_Debug ar;
-				if (lua_getinfo(functionThread, ">S", &ar))
+				if ((lua_getinfo)(functionThread, -1, "s", &ar))
 				{
 					StandardOut::singleton()->printf(MESSAGE_ERROR, "While entering function defined in script '%s', line %d", ar.short_src, ar.linedefined);
 				}
+				lua_pop(functionThread, 1);
 			}
 
 			return;

@@ -1,4 +1,6 @@
-if(UNIX)
+if(UNIX AND NOT ANDROID AND NOT APPLE)
+  include_directories("/usr/include")
+elseif(UNIX)
   include_directories("${CONTRIB_PATH}/TBB/tbb_mac_30_056/include")
 elseif(WIN32)
   include_directories("${CONTRIB_PATH}/TBB/tbb_win_30_056/include")

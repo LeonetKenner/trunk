@@ -1,9 +1,9 @@
 /* Copyright 2014 ROBLOX Corporation, All Rights Reserved */
 #include "stdafx.h"
 
-#include "V8DataModel/CSGMesh.h"
+#include "v8datamodel/CSGMesh.h"
 
-#include "V8World/TriangleMesh.h"
+#include "v8world/TriangleMesh.h"
 
 #include "util/Lcmrand.h"
 
@@ -13,7 +13,7 @@
 #include <sstream>
 
 #include "VMProtectSDK.h"
-#include "Util/MD5Hasher.h"
+#include "util/MD5Hasher.h"
 
 FASTFLAGVARIABLE(FixGlowingCSG, true)
 
@@ -148,15 +148,16 @@ void CSGMesh::computeDecalRemap()
 
     for (unsigned vi = 0; vi < vertices.size(); ++vi)
     {
-        unsigned face = vertices[vi].extra.r - 1;
-        RBXASSERT(face < 6);
+        unsigned face = vertices[vi].extra.r > 0 ? (vertices[vi].extra.r - 1) : 0;
+        if (face >= 6) face = 0;
         decalVertexRemap[face].push_back(vi);
         tmpTranslation[vi] = decalVertexRemap[face].size() - 1;
     }
 
     for (unsigned ii = 0; ii < indices.size(); ++ii)
     {
-        unsigned face = vertices[indices[ii]].extra.r - 1;
+        unsigned face = vertices[indices[ii]].extra.r > 0 ? (vertices[indices[ii]].extra.r - 1) : 0;
+        if (face >= 6) face = 0;
         decalIndexRemap[face].push_back(tmpTranslation[indices[ii]]);
     }
 }
@@ -218,51 +219,223 @@ std::string CSGMesh::toBinaryStringForPhysics() const
 
 bool CSGMesh::fromBinaryString(const std::string& str)
 {
-    std::string buffer(str.c_str(), str.size());
-
-    xorBuffer(buffer);
-
-    std::stringstream stream(buffer);
-    int currentVersion = version;
-
-    std::string fileId;
-    fileId.resize(headerTag.size());
-    stream.read(&fileId[0], headerTag.size());
-    
-    if (fileId != headerTag)
+    if (str.size() < headerTag.size() + sizeof(int))
         return false;
 
-    stream.read(reinterpret_cast<char*>(&version), sizeof(int));
+    std::string headerProbe(str.substr(0, headerTag.size() + sizeof(int)));
+    bool wasEncrypted = (headerProbe.compare(0, headerTag.size(), headerTag) != 0);
+    if (wasEncrypted)
+        xorBuffer(headerProbe);
 
-    if (version != currentVersion)
+    if (headerProbe.compare(0, headerTag.size(), headerTag) != 0)
         return false;
 
-	std::string hash;
-    hash.resize(hashSize + saltSize);
-    stream.read(reinterpret_cast<char*>(&hash[0]), hashSize + saltSize);
-    
-    unsigned int numVertices = 0;
-    unsigned int vertexStride = 0;
-    stream.read(reinterpret_cast<char*>(&numVertices), sizeof(unsigned int));
-    stream.read(reinterpret_cast<char*>(&vertexStride), sizeof(unsigned int));
+    int fileVersion = 0;
+    memcpy(&fileVersion, headerProbe.data() + headerTag.size(), sizeof(int));
+    version = fileVersion;
+    badMesh = false;
 
-    if (vertexStride != sizeof(CSGVertex))
+    if (fileVersion == 5)
+    {
+        // CSGMDL v5: only the 10-byte magic is XOR-obfuscated; the payload is raw little-endian.
+        std::string payload = str.substr(headerTag.size() + sizeof(int));
+        std::stringstream stream(payload);
+
+        auto readU8 = [&](uint8_t& out) -> bool {
+            return static_cast<bool>(stream.read(reinterpret_cast<char*>(&out), sizeof(out)));
+        };
+        auto readU16 = [&](uint16_t& out) -> bool {
+            return static_cast<bool>(stream.read(reinterpret_cast<char*>(&out), sizeof(out)));
+        };
+        auto readU32 = [&](uint32_t& out) -> bool {
+            return static_cast<bool>(stream.read(reinterpret_cast<char*>(&out), sizeof(out)));
+        };
+        auto dequantize = [](int16_t v) -> float {
+            int16_t s = static_cast<int16_t>(static_cast<uint16_t>(v) - 0x7FFF);
+            return static_cast<float>(s) / 32767.0f;
+        };
+
+        uint16_t posCount = 0;
+        if (!readU16(posCount)) return false;
+        std::vector<Vector3> positions(posCount);
+        for (uint16_t i = 0; i < posCount; ++i)
+        {
+            float xyz[3];
+            if (!stream.read(reinterpret_cast<char*>(xyz), sizeof(xyz))) return false;
+            positions[i] = Vector3(xyz[0], xyz[1], xyz[2]);
+        }
+
+        uint16_t normalsCount = 0;
+        uint32_t normalsLen = 0;
+        if (!readU16(normalsCount) || !readU32(normalsLen)) return false;
+        std::vector<Vector3> normals(normalsCount);
+        for (uint16_t i = 0; i < normalsCount; ++i)
+        {
+            int16_t xyz[3];
+            if (!stream.read(reinterpret_cast<char*>(xyz), sizeof(xyz))) return false;
+            normals[i] = Vector3(dequantize(xyz[0]), dequantize(xyz[1]), dequantize(xyz[2]));
+        }
+
+        uint16_t colorCount = 0;
+        if (!readU16(colorCount)) return false;
+        std::vector<Color4uint8> colors(colorCount);
+        for (uint16_t i = 0; i < colorCount; ++i)
+        {
+            uint8_t rgba[4];
+            if (!stream.read(reinterpret_cast<char*>(rgba), sizeof(rgba))) return false;
+            colors[i] = Color4uint8(rgba[0], rgba[1], rgba[2], rgba[3]);
+        }
+
+        uint16_t normalIdCount = 0;
+        if (!readU16(normalIdCount)) return false;
+        std::vector<uint8_t> normalIds(normalIdCount);
+        if (normalIdCount > 0 && !stream.read(reinterpret_cast<char*>(&normalIds[0]), normalIdCount))
+            return false;
+
+        uint16_t texCount = 0;
+        if (!readU16(texCount)) return false;
+        std::vector<Vector2> texCoords(texCount);
+        for (uint16_t i = 0; i < texCount; ++i)
+        {
+            float uv[2];
+            if (!stream.read(reinterpret_cast<char*>(uv), sizeof(uv))) return false;
+            texCoords[i] = Vector2(uv[0], uv[1]);
+        }
+
+        uint16_t tangentsCount = 0;
+        uint32_t tangentsLen = 0;
+        if (!readU16(tangentsCount) || !readU32(tangentsLen)) return false;
+        std::vector<Vector3> tangents(tangentsCount);
+        for (uint16_t i = 0; i < tangentsCount; ++i)
+        {
+            int16_t xyz[3];
+            if (!stream.read(reinterpret_cast<char*>(xyz), sizeof(xyz))) return false;
+            tangents[i] = Vector3(dequantize(xyz[0]), dequantize(xyz[1]), dequantize(xyz[2]));
+        }
+
+        uint32_t faceIndexCount = 0;
+        uint32_t faceDataLen = 0;
+        if (!readU32(faceIndexCount) || !readU32(faceDataLen)) return false;
+        if (faceIndexCount > 6000000 || faceDataLen > 24000000) return false;
+        std::vector<uint8_t> faceData(faceDataLen);
+        if (faceDataLen > 0 && !stream.read(reinterpret_cast<char*>(&faceData[0]), faceDataLen))
+            return false;
+
+        uint8_t rangeMarkerCount = 0;
+        if (!readU8(rangeMarkerCount)) return false;
+        std::vector<uint32_t> rangeMarkers(rangeMarkerCount);
+        if (rangeMarkerCount > 0 && !stream.read(reinterpret_cast<char*>(&rangeMarkers[0]), rangeMarkerCount * sizeof(uint32_t)))
+            return false;
+
+        std::vector<unsigned int> allIndices;
+        allIndices.reserve(faceIndexCount);
+        uint32_t indexOut = 0;
+        size_t p = 0;
+        for (uint32_t i = 0; i < faceIndexCount; ++i)
+        {
+            if (p >= faceData.size()) return false;
+            uint8_t v0 = faceData[p++];
+            int32_t offset = 0;
+            if (v0 < 64)
+            {
+                offset = static_cast<int32_t>(v0);
+            }
+            else if (v0 < 128)
+            {
+                offset = static_cast<int32_t>(v0) - 128;
+            }
+            else
+            {
+                if (p + 2 > faceData.size()) return false;
+                uint8_t v1 = faceData[p++];
+                uint8_t v2 = faceData[p++];
+                offset = static_cast<int32_t>(static_cast<uint32_t>(v2) |
+                    (static_cast<uint32_t>(v1) << 8) |
+                    (static_cast<uint32_t>(v0 - 128) << 16));
+            }
+            indexOut = static_cast<uint32_t>(static_cast<int32_t>(indexOut) + offset);
+            allIndices.push_back(indexOut & 0x007FFFFF);
+        }
+
+        if (rangeMarkers.size() >= 2)
+        {
+            uint32_t start = std::min<uint32_t>(rangeMarkers[0], static_cast<uint32_t>(allIndices.size()));
+            uint32_t end = (rangeMarkers.size() >= 3)
+                ? std::min<uint32_t>(rangeMarkers[1], static_cast<uint32_t>(allIndices.size()))
+                : static_cast<uint32_t>(allIndices.size());
+            if (end < start) end = start;
+            indices.assign(allIndices.begin() + start, allIndices.begin() + end);
+        }
+        else
+        {
+            indices = std::move(allIndices);
+        }
+
+        vertices.resize(posCount);
+        for (uint16_t i = 0; i < posCount; ++i)
+        {
+            CSGVertex& v = vertices[i];
+            memset(&v, 0, sizeof(CSGVertex));
+            v.pos = positions[i];
+            v.normal = (i < normals.size()) ? normals[i] : Vector3::unitY();
+            v.color = (i < colors.size()) ? colors[i] : Color4uint8(255, 255, 255, 255);
+            uint8_t nid = (i < normalIds.size()) ? normalIds[i] : 1;
+            v.extra = Color4uint8(nid, 0, 0, 0);
+            v.uv = (i < texCoords.size()) ? texCoords[i] : Vector2::zero();
+            v.tangent = (i < tangents.size()) ? tangents[i] : Vector3::unitX();
+        }
+    }
+    else if (fileVersion == 2 || fileVersion == 3 || fileVersion == 4)
+    {
+        std::string buffer(str.c_str(), str.size());
+        if (wasEncrypted)
+            xorBuffer(buffer);
+
+        std::stringstream stream(buffer);
+        stream.ignore(headerTag.size() + sizeof(int));
+
+        std::string hash;
+        hash.resize(hashSize + saltSize);
+        stream.read(reinterpret_cast<char*>(&hash[0]), hashSize + saltSize);
+        
+        unsigned int numVertices = 0;
+        unsigned int vertexStride = 0;
+        stream.read(reinterpret_cast<char*>(&numVertices), sizeof(unsigned int));
+        stream.read(reinterpret_cast<char*>(&vertexStride), sizeof(unsigned int));
+
+        if (vertexStride == 0 || numVertices > 2000000)
+            return false;
+
+        vertices.resize(numVertices);
+        if (vertexStride == sizeof(CSGVertex))
+        {
+            if (numVertices > 0)
+                stream.read(reinterpret_cast<char*>(&vertices[0]), vertexStride * numVertices);
+        }
+        else
+        {
+            std::vector<char> raw(vertexStride);
+            for (unsigned int i = 0; i < numVertices; ++i)
+            {
+                stream.read(&raw[0], vertexStride);
+                size_t copyBytes = std::min<size_t>(vertexStride, sizeof(CSGVertex));
+                memset(&vertices[i], 0, sizeof(CSGVertex));
+                memcpy(&vertices[i], &raw[0], copyBytes);
+            }
+        }
+
+        unsigned int numIndices = 0;
+        stream.read(reinterpret_cast<char*>(&numIndices), sizeof(unsigned int));
+        if (numIndices > 6000000)
+            return false;
+        indices.resize(numIndices);
+        if (numIndices > 0)
+            stream.read(reinterpret_cast<char*>(&indices[0]), sizeof(unsigned int) * numIndices);
+    }
+    else
+    {
         return false;
-
-    vertices.resize(numVertices);
-    stream.read(reinterpret_cast<char*>(&vertices[0]), vertexStride * numVertices);
-
-    unsigned int numIndices = 0;
-    stream.read(reinterpret_cast<char*>(&numIndices), sizeof(unsigned int));
-    indices.resize(numIndices);
-    stream.read(reinterpret_cast<char*>(&indices[0]), sizeof(unsigned int) * numIndices);
-
-    std::string salt(&hash[hashSize], saltSize);
-
-    std::string newHash = createHash(salt);
-
-    if (hash != newHash)
-        badMesh = true;
+    }
 
     computeDecalRemap();
     

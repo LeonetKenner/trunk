@@ -117,6 +117,6 @@ namespace RBX
 			std::vector<IntellesenseResult> intellesenseAnalysis;
         };
 
-        Result analyze(DataModel* dm, shared_ptr<Instance> script, const std::string& code);
+        Result analyze(DataModel* dm, boost::shared_ptr<Instance> script, const std::string& code);
     };
 }

@@ -2644,19 +2644,19 @@ void Bridge<G3D::Vector3int16>::registerClass (lua_State *L)
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__index");
-	lua_pushcfunction(L, on_index);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_index));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__newindex");
-	lua_pushcfunction(L, on_newindex);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_newindex));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__eq");
-	lua_pushcfunction(L, on_eq);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_eq));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__tostring");
-	lua_pushcfunction(L, on_tostring);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_tostring));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__add");
@@ -2696,19 +2696,19 @@ void Bridge<G3D::Vector2int16>::registerClass (lua_State *L)
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__index");
-	lua_pushcfunction(L, on_index);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_index));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__newindex");
-	lua_pushcfunction(L, on_newindex);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_newindex));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__eq");
-	lua_pushcfunction(L, on_eq);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_eq));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__tostring");
-	lua_pushcfunction(L, on_tostring);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_tostring));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__add");
@@ -2748,19 +2748,19 @@ void Bridge<G3D::Vector3>::registerClass (lua_State *L)
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__index");
-	lua_pushcfunction(L, on_index);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_index));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__newindex");
-	lua_pushcfunction(L, on_newindex);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_newindex));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__eq");
-	lua_pushcfunction(L, on_eq);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_eq));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__tostring");
-	lua_pushcfunction(L, on_tostring);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_tostring));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__add");
@@ -2800,19 +2800,19 @@ void Bridge<RBX::Vector2>::registerClass (lua_State *L)
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__index");
-	lua_pushcfunction(L, on_index);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_index));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__newindex");
-	lua_pushcfunction(L, on_newindex);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_newindex));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__eq");
-	lua_pushcfunction(L, on_eq);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_eq));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__tostring");
-	lua_pushcfunction(L, on_tostring);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_tostring));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__add");
@@ -2852,19 +2852,19 @@ void Bridge<G3D::CoordinateFrame>::registerClass (lua_State *L)
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__index");
-	lua_pushcfunction(L, on_index);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_index));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__newindex");
-	lua_pushcfunction(L, on_newindex);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_newindex));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__eq");
-	lua_pushcfunction(L, on_eq);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_eq));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__tostring");
-	lua_pushcfunction(L, on_tostring);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_tostring));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__add");
@@ -2900,23 +2900,23 @@ void Bridge<RBX::Rect2D>::registerClass(lua_State *L)
 	lua_settable(L, -3);
 
     lua_pushstring(L, "__index");
-    lua_pushcfunction(L, on_index);
+    lua_pushcfunction(L, static_cast<lua_CFunction>(&on_index));
     lua_settable(L, -3);
             
     lua_pushstring(L, "__newindex");
-    lua_pushcfunction(L, on_newindex);
+    lua_pushcfunction(L, static_cast<lua_CFunction>(&on_newindex));
     lua_settable(L, -3);
             
     lua_pushstring(L, "__gc");
-    lua_pushcfunction(L, on_gc);
+    lua_pushcfunction(L, static_cast<lua_CFunction>(&on_gc));
     lua_settable(L, -3);
             
     lua_pushstring(L, "__eq");
-    lua_pushcfunction(L, on_eq);
+    lua_pushcfunction(L, static_cast<lua_CFunction>(&on_eq));
     lua_settable(L, -3);
             
     lua_pushstring(L, "__tostring");
-    lua_pushcfunction(L, on_tostring);
+    lua_pushcfunction(L, static_cast<lua_CFunction>(&on_tostring));
     lua_settable(L, -3);
             
     lua_setreadonly(L, -1, true);
@@ -2935,19 +2935,19 @@ void Bridge<PhysicalProperties>::registerClass(lua_State *L)
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__index");
-	lua_pushcfunction(L, on_index);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_index));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__newindex");
-	lua_pushcfunction(L, on_newindex);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_newindex));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__eq");
-	lua_pushcfunction(L, on_eq);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_eq));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__tostring");
-	lua_pushcfunction(L, on_tostring);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_tostring));
 	lua_settable(L, -3);
 
 	lua_setreadonly(L, -1, true);
@@ -2967,19 +2967,19 @@ void Bridge<RBX::UDim>::registerClass (lua_State *L)
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__index");
-	lua_pushcfunction(L, on_index);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_index));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__newindex");
-	lua_pushcfunction(L, on_newindex);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_newindex));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__eq");
-	lua_pushcfunction(L, on_eq);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_eq));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__tostring");
-	lua_pushcfunction(L, on_tostring);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_tostring));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__add");
@@ -3011,19 +3011,19 @@ void Bridge<RBX::UDim2>::registerClass (lua_State *L)
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__index");
-	lua_pushcfunction(L, on_index);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_index));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__newindex");
-	lua_pushcfunction(L, on_newindex);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_newindex));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__eq");
-	lua_pushcfunction(L, on_eq);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_eq));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__tostring");
-	lua_pushcfunction(L, on_tostring);
+	lua_pushcfunction(L, static_cast<lua_CFunction>(&on_tostring));
 	lua_settable(L, -3);
 
 	lua_pushstring(L, "__add");

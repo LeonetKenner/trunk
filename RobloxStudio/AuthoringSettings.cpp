@@ -1,3 +1,4 @@
+#include <QStandardPaths>
 /**
  * AuthoringSettings.cpp
  * Copyright (c) 2013 ROBLOX Corp. All Rights Reserved.
@@ -200,11 +201,11 @@ namespace RBX {
 AuthoringSettings::AuthoringSettings()
 	:showDeprecated(false)
 	,permissionLevelShown(Game)
-	,defaultScriptFileDir(QDesktopServices::storageLocation(QDesktopServices::DocumentsLocation) + "/ANORRL/Scripts")
+	,defaultScriptFileDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/ANORRL/Scripts")
     ,pluginsDir(AppSettings::instance().tempLocation() + "/Plugins")
 	,modelPluginsDir(AppSettings::instance().tempLocation() + "/InstalledPlugins")
 	,coreScriptsDir(AppSettings::instance().tempLocation() + "/CoreScriptOverrides")
-	,recentSavesDir(QDesktopServices::storageLocation(QDesktopServices::DocumentsLocation) + "/ANORRL/RecentSaves")
+	,recentSavesDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/ANORRL/RecentSaves")
 	,overrideCoreScripts(false)
     ,basicObjectsDisplayMode(Vertical)
     ,maximumOutputLines(5000)
@@ -214,7 +215,7 @@ AuthoringSettings::AuthoringSettings()
 	,clearOutputOnStart(true)
 	,doSettingsChangedGAEvents(false)
     // Script Editor
-#ifdef Q_WS_WIN32
+#ifdef Q_OS_WIN
     ,editorFont("Courier New",10)
 #else
     ,editorFont("Courier New",14)
@@ -245,7 +246,7 @@ AuthoringSettings::AuthoringSettings()
     // AutoSave
     , autoSaveEnabled(true)
     , autoSaveMinutesInterval(5)
-    , autoSaveDir(QDesktopServices::storageLocation(QDesktopServices::DocumentsLocation) + "/ANORRL/AutoSaves")
+    , autoSaveDir(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + "/ANORRL/AutoSaves")
     // Advanced
     , diagnosticsBarEnabled(false)
 	, intellisenseEnabled(true)

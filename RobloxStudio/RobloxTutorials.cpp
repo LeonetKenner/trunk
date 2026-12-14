@@ -19,6 +19,7 @@
 #include <QSize>
 #include <QWebSettings>
 #include <QWebFrame>
+#include <QUrlQuery>
 
 // Roblox Headers
 #include "v8datamodel/FastLogSettings.h"
@@ -126,8 +127,10 @@ void RobloxTutorials::linkClicked(const QUrl& url)
 		}
 
 		QUrl studioModeUrl = url;
-		if (!studioModeUrl.hasQueryItem("studiomode"))
-			studioModeUrl.addQueryItem("studiomode", "true");
+		QUrlQuery query(studioModeUrl);
+		if (!query.hasQueryItem("studiomode"))
+			query.addQueryItem("studiomode", "true");
+		studioModeUrl.setQuery(query);
 		m_pWebView->load(studioModeUrl);
 	}
 }

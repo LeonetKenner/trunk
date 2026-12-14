@@ -10,4 +10,5 @@ include_directories("${CMAKE_SOURCE_DIR}/Rendering/RbxG3D/include")
 include_directories("${CMAKE_SOURCE_DIR}/Rendering/AppDraw/include")
 include_directories("${CMAKE_SOURCE_DIR}/Rendering/GfxCore/GL")
 include_directories("${CMAKE_SOURCE_DIR}/Rendering/GfxCore/include")
+include_directories("${CMAKE_SOURCE_DIR}/App.BulletPhysics")
 
